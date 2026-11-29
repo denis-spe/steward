@@ -163,20 +163,18 @@ fun UpdateTransaction(
             )
         }
 
-        if (transactionType !in listOf(
-                TransactionType.ACHIEVEMENT,
-                TransactionType.ATTAIN
-            )
-        ) {
-            TransactionNoteField(
-                title = "Note",
-                description = "Add more details (optional)",
-                state = dataUpdateState.note,
-                displayText = dataUpdateState.currentNote,
-                onDisplayTextChange = updateCorrectNote,
-                placeholder = "note...",
-                colorResId = transactionType.color,
-            )
+        if (transactionType != TransactionType.ACHIEVEMENT) {
+            if (transactionType != TransactionType.ATTAIN) {
+                TransactionNoteField(
+                    title = "Note",
+                    description = "Add more details (optional)",
+                    state = dataUpdateState.note,
+                    displayText = dataUpdateState.currentNote,
+                    onDisplayTextChange = updateCorrectNote,
+                    placeholder = "note...",
+                    colorResId = transactionType.color,
+                )
+            }
 
             TransactionDateField(
                 title = label,

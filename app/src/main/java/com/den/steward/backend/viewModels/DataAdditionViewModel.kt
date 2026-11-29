@@ -18,6 +18,7 @@ import com.den.steward.backend.useCase.AddDataUseCase
 import com.den.steward.backend.useCase.DataFetchUseCase
 import com.den.steward.helper.formatToAmount
 import com.den.steward.helper.toEpochMillis
+import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.components.SelectedIcon
 import com.den.steward.ui.components.fields.TransactionFieldState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -485,6 +486,8 @@ class DataAdditionViewModel @Inject constructor(
                     if (amountValue <= 0.0) throw IllegalArgumentException("Amount must be greater than 0")
                     if (parent.status == GoalStatus.COMPLETED) throw IllegalArgumentException("Goal is already completed")
                     if (parent.status == GoalStatus.FAILED) throw IllegalArgumentException("Goal is already failed")
+                    if (createdAt.toLocalDateTime().isAfter(parent.endAt.toLocalDateTime()))
+                        throw IllegalArgumentException("Creation time can not be greater then deadline time")
 
                     Transaction.Attain(
                         value = amountValue,

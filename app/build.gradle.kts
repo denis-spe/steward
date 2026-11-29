@@ -75,6 +75,7 @@ dependencies {
         }
     }
 
+    implementation(libs.ui)
     implementation (libs.compose.charts)
     implementation(platform(libs.firebase.bom))
     implementation(libs.androidx.ui)

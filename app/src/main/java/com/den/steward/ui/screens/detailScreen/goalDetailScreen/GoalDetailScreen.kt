@@ -8,10 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -22,7 +19,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -38,38 +34,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.den.steward.R
-import com.den.steward.backend.entitles.GoalStatus
-import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.viewModels.GoalDetailScreenViewModel
-import com.den.steward.helper.formatToAmount
-import com.den.steward.helper.formatedDateTime
-import com.den.steward.helper.formattedDate
-import com.den.steward.helper.formattedTime
-import com.den.steward.helper.getStartOfDayMillis
 import com.den.steward.helper.pop
-import com.den.steward.helper.title
-import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.components.BackButton
 import com.den.steward.ui.components.DataDeletionDialog
 import com.den.steward.ui.dataUpdate.UpdateTransactionBottomDrawerSheet
-import io.androidpoet.drafter.gauge.GaugeChart
-import io.androidpoet.drafter.gauge.GaugeChartRenderer
-import io.androidpoet.drafter.gauge.model.GaugeData
 import kotlinx.coroutines.launch
-import java.time.temporal.ChronoUnit
 
 @Composable
 fun GoalDetailScreen(
@@ -196,6 +175,10 @@ private fun GoalDetailScreenContent(
         updateIsAmountCorrect = viewModel::updateIsAmountCorrect,
         currentAmount = goalDetailUiState.currentAmount,
         updateCorrectAmount = viewModel::updateCorrectAmount,
+        localDateCreatedAt = goalDetailUiState.localDateCreatedAt,
+        localTimeCreatedAt = goalDetailUiState.localTimeCreatedAt,
+        onLocalDateChange = viewModel::updateLocalDateCreatedAt,
+        onLocalTimeChange = viewModel::updateLocalTimeCreatedAt,
         isStartNotEqualToEndDateTime = goalDetailUiState.isStartNotEqualToEndDateTime,
         addFulfillmentTransaction = {
             viewModel.addAttainTransaction(transaction)
@@ -295,268 +278,7 @@ private fun GoalDetailScreenTopBar(backStack: NavBackStack<NavKey>, transaction:
     )
 }
 
-@Composable
-private fun GoalDetailScreenSummary(
-    transaction: Transaction.Goal
-) {
 
-
-    val statusColor = colorResource(transaction.getStatusColor)
-    val attainColor = colorResource(TransactionType.ATTAIN.color)
-    val errorColor = MaterialTheme.colorScheme.error
-
-    val state = remember(transaction) {
-        val totalCount = transaction.achievement.size
-        val achievedCount = transaction.achievement.count { it.status == GoalStatus.COMPLETED }
-        val fieldCount = transaction.achievement.count { it.status == GoalStatus.FAILED }
-        val remaining = transaction.remainingValue
-        val statusLabel = transaction.getStatus ?: ""
-        val durationDate = transaction.endAt.toLocalDateTime()
-        val startOfYesterday = getStartOfDayMillis(-1)
-        val startOfToday = getStartOfDayMillis(0)
-        val startOfTomorrow = getStartOfDayMillis(1)
-        val startOfDayAfterTomorrow = getStartOfDayMillis(2)
-
-        val isToday = transaction.endAt in startOfToday until startOfTomorrow
-        val isTomorrow = transaction.endAt in startOfTomorrow until startOfDayAfterTomorrow
-        val isYesterday = transaction.endAt in startOfYesterday until startOfToday
-
-        val datePrefix = when {
-            isToday -> "Today"
-            isTomorrow -> "Tomorrow"
-            isYesterday -> "Yesterday"
-            else -> durationDate.formattedDate
-        }
-
-        val formattedTimeWithDay = "$datePrefix At ${durationDate.formattedTime}"
-
-        object {
-            val percentage = transaction.percentage
-            val statusColor = statusColor
-            val statusLabel = statusLabel
-            val achievedCount = achievedCount
-            val fieldCount = fieldCount
-            val achievedCountPercent = if (totalCount > 0) (achievedCount * 100) / totalCount else 0
-            val fieldCountPercent = if (totalCount > 0) (fieldCount * 100) / totalCount else 0
-            val amount = transaction.getFormattedAmountOrValue
-            val createdDate = transaction.createdAt.toLocalDateTime().formatedDateTime
-            val remaining = buildAnnotatedString {
-                when {
-                    0.0 == remaining -> append("You have achieved your goal")
-                    transaction.value == remaining && transaction.status == GoalStatus.IN_PROGRESS ->
-                        append("You haven't fulfilled your goal")
-
-                    transaction.value == remaining || transaction.status == GoalStatus.FAILED ->
-                        withStyle(
-                            style = SpanStyle(
-                                color = errorColor,
-                            )
-                        ) {
-                            append("You have failed your goal")
-                        }
-
-                    else -> {
-                        append("You are currently remaining ")
-                        withStyle(
-                            style = SpanStyle(
-                                color = attainColor,
-                                fontWeight = FontWeight.Medium
-                            )
-                        ) {
-                            append((remaining ?: 0.0).formatToAmount())
-                        }
-                    }
-                }
-            }
-
-            val scheduleType = transaction.repeatable.name
-            val duration = when (val rep = transaction.repeatable) {
-                is Recurrence.OnDays -> "${durationDate.dayOfWeek.name.title} At ${durationDate.formattedTime}"
-
-                is Recurrence.Every -> {
-                    when (rep.unit) {
-                        ChronoUnit.DAYS -> formattedTimeWithDay
-                        ChronoUnit.WEEKS -> durationDate.formattedDate
-                        ChronoUnit.MONTHS -> durationDate.month.name.title
-                        ChronoUnit.YEARS -> durationDate.year.toString()
-                        else -> formattedTimeWithDay
-                    }
-                }
-
-                Recurrence.Once -> durationDate.formatedDateTime
-            }
-        }
-    }
-
-    val percentage = state.percentage.toFloat().coerceIn(0f, 100f)
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp)
-            .zIndex(1f),
-        shadowElevation = 10.dp,
-        shape = MaterialTheme.shapes.small
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    "Your Objective",
-                    style = MaterialTheme.typography.titleSmall
-                )
-
-                Text(
-                    text = state.amount,
-                    style = MaterialTheme.typography.titleLarge
-                )
-
-                Box(
-                    modifier = Modifier
-                        .border(
-                            1.dp, state.statusColor,
-                            MaterialTheme.shapes.small
-                        )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(5.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            "Status",
-                            fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-
-                        Spacer(
-                            modifier = Modifier.size(2.dp)
-                        )
-
-                        Box(
-                            modifier = Modifier
-                                .size(5.dp)
-                                .background(
-                                    state.statusColor,
-                                    CircleShape
-                                )
-                        )
-
-
-                        Spacer(
-                            modifier = Modifier.size(2.dp)
-                        )
-
-                        Text(
-                            state.statusLabel,
-                            color = state.statusColor,
-                            fontWeight = FontWeight.Medium,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                GaugeChart(
-                    GaugeChartRenderer(
-                        GaugeData(
-                            value = percentage,
-                            label = "Attain (%)"
-                        )
-                    ),
-                    modifier = Modifier
-                        .height(120.dp)
-                        .fillMaxWidth()
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "You completed",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = "${state.achievedCount} (${state.achievedCountPercent}%)",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "You failed",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = "${state.fieldCount} (${state.fieldCountPercent}%)",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Schedule Type",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = state.scheduleType,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Next Duration",
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                    Text(
-                        text = state.duration,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = state.remaining,
-                    style = MaterialTheme.typography.labelSmall
-                )
-                Text(
-                    text = "Created At ${state.createdDate}",
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-        }
-    }
-}
 
 @Composable
 private fun GoalDetailScreenLoading() {

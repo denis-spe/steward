@@ -94,7 +94,8 @@ class GoalDetailScreenViewModel @Inject constructor(
         }
     }
 
-    fun fetchFulfillmentTransactions(transaction: Transaction): StateFlow<DataState<GoalData>> {
+    fun fetchFulfillmentTransactions(transaction: Transaction.Goal): StateFlow<DataState<GoalData>> {
+
         return combine(
             dataFetchUseCase.fetchAllFulfillment(
                 transaction,
@@ -109,8 +110,12 @@ class GoalDetailScreenViewModel @Inject constructor(
                 attain is DataState.Success && achieve is DataState.Success -> {
                     DataState.Success(
                         GoalData(
-                            attain = attain.data.sortedByDescending { it.createdAt.toLocalDateTime() },
-                            achieve = achieve.data.sortedByDescending { it.createdAt.toLocalDateTime() }
+                            attain = attain.data.sortedByDescending {
+                                it.createdAt.toLocalDateTime().toLocalDate()
+                            },
+                            achieve = achieve.data.sortedByDescending {
+                                it.createdAt.toLocalDateTime().toLocalDate()
+                            }
                         )
                     )
                 }

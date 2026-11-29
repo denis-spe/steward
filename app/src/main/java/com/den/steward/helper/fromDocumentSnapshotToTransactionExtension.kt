@@ -37,12 +37,10 @@ private fun DocumentSnapshot.resolveSelectedIconInt(type: String): Int {
     if (raw is String && raw.isNotBlank()) {
         val mappedRes = icons[raw]
         if (mappedRes != null) return mappedRes
-    } else if (raw is Number) {
-        val legacyInt = raw.toLong().toInt()
-        val match = icons.values.firstOrNull { it == legacyInt }
-        if (match != null) return match
     }
-
+    // Legacy documents stored raw integer IDs from older builds.
+    // Because AAPT2 re-indexes integer IDs on every compilation, old numeric IDs in Firestore
+    // now point to different drawables. We fall back to the default icon for the transaction type.
     return getDefaultIconIntForType(type)
 }
 

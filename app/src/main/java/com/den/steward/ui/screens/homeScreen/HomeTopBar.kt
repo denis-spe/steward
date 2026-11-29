@@ -15,6 +15,7 @@ import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -41,6 +42,9 @@ fun HomeTopBar(
                 onTabChange = onTabChange
             )
         },
+        colors = TopAppBarDefaults.topAppBarColors().copy(
+            containerColor = MaterialTheme.colorScheme.background.copy(0.3f)
+        ),
         navigationIcon = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,

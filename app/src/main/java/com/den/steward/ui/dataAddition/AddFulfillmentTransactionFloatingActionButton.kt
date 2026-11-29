@@ -173,7 +173,7 @@ fun FulfillmentTransactionBottomDrawerSheet(
                 displayState = dataAdditionState.currentAmount,
                 updateDisplayState = dataAdditionViewModel::updateCorrectAmount,
                 transactionName = parentType?.let { stringResource(id = it.label) },
-                transactions = when(val state = transactions) {
+                transactions = when (val state = transactions) {
                     is DataState.Success -> state.data
                     else -> emptyList()
                 },
@@ -187,24 +187,27 @@ fun FulfillmentTransactionBottomDrawerSheet(
             if (
                 selectedTransactionType !in listOf(
                     TransactionType.GOAL,
-                    TransactionType.ATTAIN,
                     TransactionType.ACHIEVEMENT
                 )
             ) {
-                TransactionAffectAmount(
-                    colorResId = selectedTransactionType.color,
-                    isAffectingAmount = dataAdditionState.isAffectingAmount,
-                    onCheckedChange = dataAdditionViewModel::updateIsAffectingAmount
-                )
-                TransactionNoteField(
-                    title = "Note",
-                    description = "Add more details (optional)",
-                    state = dataAdditionState.note,
-                    displayText = dataAdditionState.currentNote,
-                    onDisplayTextChange = dataAdditionViewModel::updateCorrectNote,
-                    placeholder = "note...",
-                    colorResId = selectedTransactionType.color,
-                )
+
+                if (selectedTransactionType != TransactionType.ATTAIN) {
+                    TransactionAffectAmount(
+                        colorResId = selectedTransactionType.color,
+                        isAffectingAmount = dataAdditionState.isAffectingAmount,
+                        onCheckedChange = dataAdditionViewModel::updateIsAffectingAmount
+                    )
+                    TransactionNoteField(
+                        title = "Note",
+                        description = "Add more details (optional)",
+                        state = dataAdditionState.note,
+                        displayText = dataAdditionState.currentNote,
+                        onDisplayTextChange = dataAdditionViewModel::updateCorrectNote,
+                        placeholder = "note...",
+                        colorResId = selectedTransactionType.color,
+                    )
+                }
+
 
                 TransactionDateField(
                     title = selectedTypeLabel,
@@ -220,26 +223,29 @@ fun FulfillmentTransactionBottomDrawerSheet(
                     onLocalTimeChange = dataAdditionViewModel::updateLocalTimeCreatedAt
                 )
 
-                TransactionPaymentMethodField(
+                if (selectedTransactionType != TransactionType.ATTAIN) {
+                    TransactionPaymentMethodField(
+                        colorResId = selectedTransactionType.color,
+                        selectedPaymentMethod = dataAdditionState.paymentMethod,
+                        onPaymentMethodChange = dataAdditionViewModel::updatePaymentMethod
+                    )
+
+                }
+
+                TransactionButtons(
                     colorResId = selectedTransactionType.color,
-                    selectedPaymentMethod = dataAdditionState.paymentMethod,
-                    onPaymentMethodChange = dataAdditionViewModel::updatePaymentMethod
+                    modifier = Modifier.padding(vertical = 16.dp),
+                    transactionType = selectedTransactionType,
+                    isErrors = dataAdditionState.isAmountCorrect is TransactionFieldState.Error ||
+                            dataAdditionState.isFulfillBtnClick && dataAdditionState.selectedParentTransaction == null ||
+                            dataAdditionState.isFulfillmentValid is TransactionFieldState.Error ||
+                            (if (selectedTransactionType == TransactionType.GOAL)
+                                dataAdditionState.isStartNotEqualToEndDateTime is TransactionFieldState.Error
+                            else false),
+                    isLoading = dataAdditionState.isSaving,
+                    onClick = dataAdditionViewModel::addFulfillmentTransaction
                 )
             }
-
-            TransactionButtons(
-                colorResId = selectedTransactionType.color,
-                modifier = Modifier.padding(vertical = 16.dp),
-                transactionType = selectedTransactionType,
-                isErrors = dataAdditionState.isAmountCorrect is TransactionFieldState.Error ||
-                        dataAdditionState.isFulfillBtnClick && dataAdditionState.selectedParentTransaction == null ||
-                        dataAdditionState.isFulfillmentValid is TransactionFieldState.Error ||
-                        (if (selectedTransactionType == TransactionType.GOAL)
-                            dataAdditionState.isStartNotEqualToEndDateTime is TransactionFieldState.Error
-                        else false),
-                isLoading = dataAdditionState.isSaving,
-                onClick = dataAdditionViewModel::addFulfillmentTransaction
-            )
         }
     }
 }

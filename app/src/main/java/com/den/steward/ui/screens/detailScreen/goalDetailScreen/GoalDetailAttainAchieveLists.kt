@@ -69,23 +69,10 @@ fun GoalDetailAttainAchieveLists(
     when (goalData) {
         is DataState.Success -> {
             val attain = remember(goalData.data.attain) {
-                val attn =
-                    goalData.data.attain
-                        .sortedBy { it.createdAt.toLocalDateTime() }
-                if (attn.size > 7) {
-                    attn.subList(0, 7)
-                } else {
-                    attn
-                }
+                goalData.data.attain.take(7)
             }
             val achievement = remember(goalData.data.achieve) {
-                val achieve = goalData.data.achieve
-                    .sortedBy { it.createdAt.toLocalDateTime() }
-                if (achieve.size > 7) {
-                    achieve.subList(0, 7)
-                } else {
-                    achieve
-                }
+                goalData.data.achieve.take(7)
             }
 
             Column(
@@ -267,6 +254,7 @@ private fun GoalDetailListShimmer() {
         ) {
 
             Row(
+                modifier = Modifier.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
