@@ -5,11 +5,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,15 +19,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.twotone.Help
+import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.StackedLineChart
 import androidx.compose.material.icons.filled.Summarize
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -39,15 +39,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -56,10 +54,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.zIndex
+import com.den.steward.R
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
@@ -72,8 +70,8 @@ import com.den.steward.helper.getCurrencySymbol
 import com.den.steward.helper.getStartOfDayMillis
 import com.den.steward.helper.iqr
 import com.den.steward.helper.kurtosis
-import com.den.steward.helper.mean
 import com.den.steward.helper.mode
+import com.den.steward.helper.quartiles
 import com.den.steward.helper.skewness
 import com.den.steward.helper.std
 import com.den.steward.helper.title
@@ -83,11 +81,10 @@ import com.developerstring.jetco.ui.charts.linegraph.config.LineGraphDefaults
 import io.androidpoet.drafter.gauge.GaugeChart
 import io.androidpoet.drafter.gauge.GaugeChartRenderer
 import io.androidpoet.drafter.gauge.model.GaugeData
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
-import java.time.temporal.WeekFields
-import java.util.Locale
 
 private enum class SummaryType {
     OBJECTIVE, STAT
@@ -100,7 +97,9 @@ private val SUMMARY_SPACE = 10.dp
 
 @Composable
 fun GoalDetailScreenSummary(
-    transaction: Transaction.Goal
+    transaction: Transaction.Goal,
+    achievement: ImmutableMap<String, Float>,
+    weeklyAchievement: Map<String, ImmutableMap<String, Float>>,
 ) {
     val pager = rememberPagerState { SummaryType.entries.size }
 
@@ -116,6 +115,7 @@ fun GoalDetailScreenSummary(
             modifier = Modifier.padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
+
             HorizontalPager(
                 pager
             ) { page ->
@@ -125,7 +125,11 @@ fun GoalDetailScreenSummary(
                     }
 
                     SummaryType.STAT.ordinal -> {
-                        GoalDetailStatSummary(transaction)
+                        GoalDetailStatSummary(
+                            transaction,
+                            achievement = achievement,
+                            weeklyAchievement = weeklyAchievement
+                        )
                     }
                 }
             }
@@ -367,6 +371,7 @@ private fun GoalDetailMainSummary(
                 text = state.remaining,
                 style = MaterialTheme.typography.labelSmall
             )
+
             Text(
                 text = "Created At ${state.createdDate}",
                 style = MaterialTheme.typography.labelSmall
@@ -382,118 +387,31 @@ data class Mean(
 
 @Composable
 private fun GoalDetailStatistic(
-    transaction: Transaction.Goal
+    transaction: Transaction.Goal,
+    achievementMap: ImmutableMap<String, Float>
 ) {
-    val state = remember {
-        val achievement = transaction.achievement
+    val state = remember(transaction, achievementMap) {
         val recurrence = transaction.repeatable
-        val weekFields = WeekFields.of(Locale.getDefault())
+        val values = achievementMap.values.map { it.toDouble() }
 
-        val groupedByWeekNumber = achievement
-            .groupBy { transaction ->
-                val dateTime = transaction.createdAt.toLocalDateTime()
-                val year = dateTime.get(weekFields.weekBasedYear())
-                val weekNumber = dateTime.get(weekFields.weekOfWeekBasedYear())
-                "Week $weekNumber, $year" // e.g. "Week 8, 2025"
-            }
-            .mapValues { (_, transaction) ->
-                transaction.mean { it.value }
-            }
-        val groupedByMonth = achievement
-            .groupBy { transaction ->
-                transaction.createdAt.toLocalDateTime().month.name.title
-            }
-            .mapValues { (_, transaction) ->
-                transaction.mean { it.value }
-            }
-
-        val groupedByYear = achievement
-            .groupBy { transaction ->
-
-                transaction.createdAt.toLocalDateTime().year
-            }
-            .mapValues { (_, transaction) ->
-                transaction.mean { it.value }
-            }
-
-        val scheduledDays = (recurrence as? Recurrence.OnDays)?.days.orEmpty()
-
-        val groupedBySchedule = achievement
-            .filter { achieve ->
-                val day = achieve.createdAt.toLocalDateTime().dayOfWeek
-                scheduledDays.isEmpty() || day in scheduledDays
-            }
-            .groupBy { achieve ->
-                achieve.createdAt.toLocalDateTime().dayOfWeek
-            }
-            .mapValues { (_, items) ->
-                items.mean { it.value }
-            }
-
-        val achieveDouble = achievement.map { it.value }
+        val avgVal = if (values.isNotEmpty()) values.average() else 0.0
+        val sumVal = values.sum()
+        val stdVal = values.std
+        val skewnessVal = values.skewness()
+        val iqrVal = values.iqr()
+        val kurtosisVal = values.kurtosis()
+        val modeVal = values.mode().getOrElse(0) { 0.0 }
+        val medianVal = values.quartiles().second
 
         object {
-            val avg = when (recurrence) {
-                Recurrence.Daily -> {
-                    Mean(
-                        "Daily",
-                        achievement.mean { it.value }.formatToAmount()
-                    )
-                }
-
-                Recurrence.Weekly -> {
-                    Mean(
-                        "Weekly",
-                        groupedByWeekNumber.values.average().formatToAmount()
-                    )
-                }
-
-                Recurrence.Monthly -> {
-                    Mean(
-                        "Monthly",
-                        groupedByMonth.values.average().formatToAmount()
-                    )
-                }
-
-                Recurrence.Yearly -> {
-                    Mean(
-                        "Yearly",
-                        groupedByYear.values.average().formatToAmount()
-                    )
-                }
-
-                Recurrence.Once -> {
-                    Mean(
-                        "Once",
-                        achievement.mean { it.value }.formatToAmount()
-                    )
-                }
-
-                is Recurrence.OnDays -> {
-                    Mean(
-                        name = "Schedule",
-                        mean = if (groupedBySchedule.isNotEmpty())
-                            groupedBySchedule.values.average().formatToAmount()
-                        else achievement.mean { it.value }.formatToAmount()
-                    )
-                }
-
-                else -> {
-                    Mean(
-                        "Schedule",
-                        achievement.mean { it.value }.formatToAmount()
-                    )
-                }
-            }
-
-            val sum = achievement.sumOf { it.value }.formatToAmount()
-            val std = achieveDouble.std.formatToAmount()
-            val skewness = achieveDouble.skewness().formatToAmount()
-            val iqr = achieveDouble.iqr().formatToAmount()
-            val kurtosis = achieveDouble.kurtosis().formatToAmount()
-            val mode = achieveDouble.mode()
-                .getOrElse(0, { 0.0 })
-                .formatToAmount()
+            val avg = Mean(recurrence.name, avgVal.formatToAmount())
+            val sum = sumVal.formatToAmount()
+            val std = stdVal.formatToAmount()
+            val skewness = skewnessVal.formatToAmount()
+            val iqr = iqrVal.formatToAmount()
+            val kurtosis = kurtosisVal.formatToAmount()
+            val mode = modeVal.formatToAmount()
+            val median = medianVal.formatToAmount()
         }
     }
 
@@ -502,15 +420,19 @@ private fun GoalDetailStatistic(
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "Statistic",
-            style = MaterialTheme.typography.titleSmall
-        )
-
-        Text(
-            text = state.avg.name,
-            style = MaterialTheme.typography.titleMedium
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.TwoTone.Help,
+                contentDescription = "help"
+            )
+            Text(
+                text = "Statistic",
+                style = MaterialTheme.typography.titleSmall
+            )
+        }
 
 
         Text(
@@ -550,6 +472,11 @@ private fun GoalDetailStatistic(
             )
 
             SummaryRow(
+                title = "Median",
+                value = state.median
+            )
+
+            SummaryRow(
                 title = "Standard Deviation",
                 value = state.std
             )
@@ -574,51 +501,11 @@ private fun GoalDetailStatistic(
 
 @Composable
 private fun GoalDetailChart(
-    transaction: Transaction.Goal
+    achievement: ImmutableMap<String, Float>,
+    target: Double
 ) {
-    val state = remember(transaction) {
-        val achievement = transaction.attain
-        val groupedAchieve = when (transaction.repeatable) {
-            Recurrence.Daily -> {
-                achievement.groupBy { it.createdAt.toLocalDateTime().dayOfMonth }
-                    .toSortedMap()
-                    .mapKeys { (key, _) ->
-                        when (key) {
-                            1 -> "1st"
-                            2 -> "2nd"
-                            else -> "${key}th"
-                        }
-                    }
-                    .mapValues { (_, value) -> value.sumOf { it.value } }
-            }
+    val color = colorResource(R.color.achievement)
 
-            Recurrence.Once -> {
-                achievement.groupBy { it.createdAt.toLocalDateTime().dayOfMonth }
-                    .toSortedMap()
-                    .mapKeys { (key, _) ->
-                        when (key) {
-                            1 -> "1st"
-                            2 -> "2nd"
-                            else -> "${key}th"
-                        }
-                    }
-                    .mapValues { (_, value) -> value.sumOf { it.value } }
-            }
-
-            else -> {
-                achievement.groupBy { it.createdAt.toLocalDateTime().dayOfWeek }
-                    .toSortedMap()
-                    .mapKeys { (key, _) -> key.name.title.take(3) }
-                    .mapValues { (_, value) -> value.sumOf { it.value } }
-            }
-        }.mapValues { (_, value) -> value.toFloat() }
-
-        object {
-            val chartData = groupedAchieve
-            val values = groupedAchieve.values.toList()
-            val keys = groupedAchieve.keys.toList()
-        }
-    }
     Column(
         modifier = Modifier.fillMaxHeight(STAT_HEIGHT),
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE),
@@ -626,65 +513,78 @@ private fun GoalDetailChart(
     ) {
         Text(
             text = "Chart",
-            style = MaterialTheme.typography.titleSmall
+            style = MaterialTheme.typography.titleMedium
         )
         Text(
-            text = "Analysis your achievements by visualizing them",
+            text = "Analyze your achievements by visualizing them",
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center
         )
 
-        val color = colorResource(TransactionType.ATTAIN.color)
-
-        val scrollState = rememberScrollState()
-        var zoomScale by remember { mutableFloatStateOf(1f) }
-
-        val baseSlotWidth = 48.dp
-        val scaledSlotWidth = baseSlotWidth * zoomScale
-        val extraEndBuffer = 36.dp
-        val chartWidth = (scaledSlotWidth * state.chartData.size + extraEndBuffer)
-
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            val effectiveWidth = max(maxWidth, chartWidth)
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .pointerInput(Unit) {
-                        detectTransformGestures { _, _, zoom, _ ->
-                            zoomScale = (zoomScale * zoom).coerceIn(0.5f, 3f)
-                        }
-                    }
-                    .horizontalScroll(scrollState),
-            ) {
-                LineGraph(
-                    modifier = Modifier.width(effectiveWidth),
-                    chartData = state.chartData,
-                    chartHeight = 160.dp,
-                    horizontalDrawPadding = 10.dp,
-                    yAxisConfig = LineGraphDefaults.yAxisConfig(
-                        axisScaleCount = 5,
-                        isAxisLineEnabled = false,
-                        textStyle = TextStyle(
-                            color = MaterialTheme.colorScheme.onSurface
-                        ),
-                        textPrefix = getCurrencySymbol()
-                    ),
-                    xAxisConfig = LineGraphDefaults.xAxisConfig(
-                        textStyle = TextStyle(
-                            color = MaterialTheme.colorScheme.onSurface
+        if (achievement.isNotEmpty()) {
+            LineGraph(
+                modifier = Modifier.fillMaxWidth(),
+                chartData = remember(achievement) { achievement },
+                chartHeight = 160.dp,
+                horizontalDrawPadding = 10.dp,
+                scrollEnabled = achievement.size > 5,
+                lineConfig = LineGraphDefaults.lineConfig().copy(
+                    lineColor = color
+                ),
+                areaFillConfig = LineGraphDefaults.areaFillConfig(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            color.copy(alpha = 0.4f),
+                            Color.Transparent
                         )
+                    )
+                ),
+                yAxisConfig = LineGraphDefaults.yAxisConfig(
+                    axisScaleCount = 5,
+                    isAxisLineEnabled = false,
+                    textStyle = TextStyle(
+                        color = MaterialTheme.colorScheme.onSurface
                     ),
-                    customPopup = { label, value, onDismiss ->
+                    textPrefix = getCurrencySymbol()
+                ),
+                xAxisConfig = LineGraphDefaults.xAxisConfig(
+                    textStyle = TextStyle(
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                ),
+                customPointMarker = { _, value, _ ->
+                    val pointColor = colorResource(
+                        when {
+                            value >= target -> GoalStatus.COMPLETED.color
+                            else -> GoalStatus.FAILED.color
+                        }
+                    )
+
+                    if (value > 0) {
+
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .background(MaterialTheme.colorScheme.background, CircleShape)
+                                .border(2.dp, pointColor, CircleShape)
+                        )
+                    }
+                },
+                customPopup = { label, value, onDismiss ->
+                    val status = if (value > target) GoalStatus.COMPLETED else GoalStatus.FAILED
+
+                    if (value > 0) {
                         Popup(
                             alignment = Alignment.Center,
                             onDismissRequest = onDismiss
                         ) {
                             Card(
                                 shape = RoundedCornerShape(12.dp),
-                                elevation = CardDefaults.cardElevation(8.dp)
+                                elevation = CardDefaults.cardElevation(8.dp),
+                                colors = CardDefaults.cardColors().copy(
+                                    containerColor = color,
+                                    contentColor = Color.White
+                                )
                             ) {
                                 Column(
                                     modifier = Modifier.padding(16.dp)
@@ -694,17 +594,42 @@ private fun GoalDetailChart(
                                         style = MaterialTheme.typography.labelSmall
                                     )
 
+                                    HorizontalDivider(
+                                        modifier = Modifier
+                                            .width(50.dp)
+                                            .padding(vertical = 2.dp),
+                                        color = Color.White
+                                    )
+
                                     Text(
                                         value.formatToAmount(),
                                         style = MaterialTheme.typography.labelLarge.copy(
                                             fontWeight = FontWeight.Bold
                                         )
                                     )
+
+                                    Text(
+                                        status.name.title,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = colorResource(status.color)
+                                    )
                                 }
                             }
                         }
-                    },
-                    liveUpdateConfig = LineGraphDefaults.liveUpdateConfig(enabled = true)
+                    }
+                },
+                liveUpdateConfig = LineGraphDefaults.liveUpdateConfig(enabled = true)
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(140.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "No achievement data to display",
+                    style = MaterialTheme.typography.labelSmall
                 )
             }
         }
@@ -713,11 +638,27 @@ private fun GoalDetailChart(
 
 @Composable
 private fun GoalDetailStatSummary(
-    transaction: Transaction.Goal
+    transaction: Transaction.Goal,
+    achievement: ImmutableMap<String, Float>,
+    weeklyAchievement: Map<String, ImmutableMap<String, Float>>,
 ) {
     val statType = listOf("statistic", "chart")
     val pagerState = rememberPagerState { statType.size }
     val scope = rememberCoroutineScope()
+    val weeklyAchievementEntries =
+        remember(weeklyAchievement) { weeklyAchievement.entries.toList() }
+    val idx = remember { mutableIntStateOf(0) }
+
+    val maxIdx = (weeklyAchievementEntries.size - 1).coerceAtLeast(0)
+    val safeIdx = idx.intValue.coerceIn(0, maxIdx)
+    val currentEntry = weeklyAchievementEntries.getOrNull(safeIdx)
+
+    val achievementFetchLabel = when (transaction.repeatable) {
+        is Recurrence.OnDays, Recurrence.Weekly -> currentEntry?.key ?: "OverAll"
+        else -> "OverAll"
+    }
+
+    val achievements = currentEntry?.value ?: achievement
 
     Column(
         modifier = Modifier
@@ -726,13 +667,70 @@ private fun GoalDetailStatSummary(
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        if (weeklyAchievementEntries.size > 1 &&
+            (transaction.repeatable is Recurrence.OnDays || transaction.repeatable == Recurrence.Weekly)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(
+                    onClick = {
+                        if (safeIdx > 0) {
+                            idx.intValue = safeIdx - 1
+                        }
+                    },
+                    enabled = safeIdx > 0
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBackIosNew,
+                        contentDescription = "Previous week",
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+
+                Text(
+                    text = achievementFetchLabel,
+                    style = MaterialTheme.typography.titleMedium
+                )
+
+                IconButton(
+                    onClick = {
+                        if (safeIdx < weeklyAchievementEntries.size - 1) {
+                            idx.intValue = safeIdx + 1
+                        }
+                    },
+                    enabled = safeIdx < weeklyAchievementEntries.size - 1
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                        contentDescription = "Next week",
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = achievementFetchLabel,
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(vertical = 8.dp)
+            )
+        }
 
         HorizontalPager(
             pagerState
         ) { page ->
             when (page) {
-                0 -> GoalDetailStatistic(transaction)
-                1 -> GoalDetailChart(transaction)
+                0 -> GoalDetailStatistic(
+                    transaction = transaction,
+                    achievementMap = achievements
+                )
+
+                1 -> GoalDetailChart(
+                    target = transaction.value,
+                    achievement = achievements,
+                )
             }
         }
 

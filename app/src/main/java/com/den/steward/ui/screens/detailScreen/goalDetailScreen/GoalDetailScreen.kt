@@ -11,14 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -123,6 +128,9 @@ private fun GoalDetailScreenContent(
         viewModel.fetchFulfillmentTransactions(transaction)
     }
     val goalData by goalDataFlow.collectAsStateWithLifecycle()
+    val achievement by viewModel.achievements.collectAsStateWithLifecycle()
+    val weeklyAchievement by viewModel.achievementsByWeek.collectAsStateWithLifecycle()
+    val scroll = rememberScrollState()
 
     Scaffold(
         topBar = {
@@ -149,10 +157,15 @@ private fun GoalDetailScreenContent(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .verticalScroll(scroll),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            GoalDetailScreenSummary(transaction)
+            GoalDetailScreenSummary(
+                transaction,
+                achievement = achievement,
+                weeklyAchievement = weeklyAchievement
+            )
 
             GoalDetailAttainAchieveLists(
                 goalData = goalData,
@@ -234,7 +247,16 @@ private fun GoalDetailScreenContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun GoalDetailScreenTopBar(backStack: NavBackStack<NavKey>, transaction: Transaction) {
+private fun GoalDetailScreenTopBar(
+    backStack: NavBackStack<NavKey>,
+    transaction: Transaction,
+    moreOptionClick: () -> Unit = {}
+) {
+    val isExpand = remember { mutableStateOf(false) }
+    val icon = remember(isExpand.value) {
+        if (isExpand.value) Icons.Default.ExpandLess else Icons.Default.ExpandMore
+    }
+
     CenterAlignedTopAppBar(
         title = {
             Row(
@@ -273,6 +295,18 @@ private fun GoalDetailScreenTopBar(backStack: NavBackStack<NavKey>, transaction:
         navigationIcon = {
             BackButton {
                 backStack.pop()
+            }
+        },
+        actions = {
+            IconButton(
+                onClick = {
+                    isExpand.value = !isExpand.value
+                }
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = "More"
+                )
             }
         }
     )

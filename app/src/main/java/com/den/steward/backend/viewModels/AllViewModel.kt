@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,9 +28,9 @@ import com.den.steward.backend.useCase.UpdateTransactionUseCase
 import com.den.steward.helper.calculateFlow
 import com.den.steward.helper.formattedDate
 import com.den.steward.helper.toLocalDateTime
+import com.developerstring.jetco.ui.charts.linegraph.model.LineGraphSeries
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import ir.ehsannarmani.compose_charts.models.Line
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -695,37 +694,63 @@ class AllViewModel @Inject constructor(
         keyOf: (LocalDateTime) -> Int,
         labelFormat: (Int) -> String
     ): LineChartDataCollection {
-        // Single pass: drop GOAL/ATTAIN and non-amount-affecting transactions together,
-        // instead of two separate filter() passes over the list.
-        val filtered = timedTransactions.filter { (transaction, _) ->
-            transaction.type != TransactionType.GOAL &&
-                    transaction.type != TransactionType.ATTAIN &&
-                    transaction.getAffectedAmount == Affected.AFFECTED
+
+        val totals = mutableMapOf<TransactionType, MutableMap<Int, Double>>()
+        val uniqueKeys = sortedSetOf<Int>()
+
+        // Aggregate transactions in one pass.
+        timedTransactions.forEach { timed ->
+
+            val transaction = timed.transaction
+
+            if (
+                transaction.type == TransactionType.GOAL ||
+                transaction.type == TransactionType.ATTAIN ||
+                transaction.getAffectedAmount != Affected.AFFECTED
+            ) return@forEach
+
+            val key = keyOf(timed.dateTime)
+
+            uniqueKeys.add(key)
+
+            val typeTotals = totals.getOrPut(transaction.type) {
+                mutableMapOf()
+            }
+
+            typeTotals[key] = (typeTotals[key] ?: 0.0) +
+                    (transaction.getAmountOrValue ?: 0.0)
         }
 
-        val allUniqueKeys = filtered.map { keyOf(it.dateTime) }.distinct().sorted()
-
-        val lineData = filtered.groupBy { it.transaction.type }
-            .map { (type, grouped) ->
-                val (color, label) = typeStyle.getValue(type)
-
-                val keyedData = grouped.groupBy { keyOf(it.dateTime) }
-
-                val linePoints = allUniqueKeys.map { key ->
-                    keyedData[key]?.sumOf { it.transaction.getAmountOrValue ?: 0.0 } ?: 0.0
-                }
-
-                Line(
-                    values = linePoints,
-                    color = SolidColor(color),
-                    label = label
-                )
+        // Ensure at least two X-axis points.
+        val keys = when (uniqueKeys.size) {
+            0 -> emptyList()
+            1 -> {
+                val key = uniqueKeys.first()
+                if (key > 0) listOf(key - 1, key)
+                else listOf(key, key + 1)
             }
-            .toImmutableList()
+
+            else -> uniqueKeys.toList()
+        }
+
+        val lineData = totals.map { (type, keyedTotals) ->
+
+            val (color, label) = typeStyle.getValue(type)
+
+            val points = keys.map { key ->
+                (keyedTotals[key] ?: 0.0).toFloat()
+            }
+
+            LineGraphSeries(
+                data = points,
+                color = color,
+                name = label
+            )
+        }.toImmutableList()
 
         return LineChartDataCollection(
-            lineData = lineData,
-            xAxisLabels = allUniqueKeys.map(labelFormat).toImmutableList()
+            lineGraphSeries = lineData,
+            xAxisLabels = keys.map(labelFormat).toImmutableList()
         )
     }
 

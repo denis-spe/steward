@@ -1,12 +1,14 @@
 // Grace and truth came through JESUS
 package com.den.steward.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.ButtonDefaults
@@ -18,6 +20,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -25,6 +28,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import com.den.steward.R
 import com.den.steward.backend.entitles.Transaction
 
 @Composable
@@ -70,10 +74,10 @@ fun DataDeletionContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(
-                imageVector = Icons.Outlined.WarningAmber,
-                contentDescription = "Warning Icon",
-                tint = MaterialTheme.colorScheme.error
+            Image(
+                painter = painterResource(R.drawable.remove),
+                contentDescription = "remove",
+                modifier = Modifier.size(40.dp)
             )
 
             Spacer(
@@ -93,7 +97,8 @@ fun DataDeletionContent(
                     }
                 },
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = MaterialTheme.typography.titleLarge.fontWeight
+                fontWeight = MaterialTheme.typography.titleLarge.fontWeight,
+                textAlign = TextAlign.Center
             )
 
             Spacer(

@@ -12,6 +12,7 @@ import java.time.LocalTime
 
 @Stable
 data class GoalDetailUiState(
+    val currentGoalTransaction: Transaction.Goal? = null,
     val selectedTransactionToDelete: Transaction? = null,
     val openDeleteDialog: Boolean = false,
     val openDeleteAllDialog: Boolean = false,

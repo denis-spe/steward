@@ -167,7 +167,10 @@ class GoalWorker @AssistedInject constructor(
             }
 
             // Guard against duplicate processing if this cycle was already processed
-            val alreadyProcessed = goal.achievement.any { it.endAt == goal.endAt }
+            val cycleDocId = "cycle_${goal.endAt}"
+            val alreadyProcessed = goal.achievement.any {
+                it.endAt == goal.endAt || it.id == cycleDocId
+            }
             if (alreadyProcessed) {
                 Log.i(
                     TAG,
@@ -208,7 +211,7 @@ class GoalWorker @AssistedInject constructor(
             Log.w("GoalWorker", "Goal cycle for $transactionId at endAt=${goal.endAt}")
 
             val notificationTitle =
-                if (goal.label.isNotBlank()) "${goal.label.title} Goal Cycle" else "Goal Cycle"
+                if (goal.label.isNotBlank()) goal.label.title else "Goal Cycle"
 
             // Dispatch notification after state change succeeds
             notificationSource.showNotification(

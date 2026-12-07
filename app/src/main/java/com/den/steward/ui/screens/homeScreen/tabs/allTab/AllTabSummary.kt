@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -47,19 +50,24 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Popup
 import com.den.steward.R
+import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.states.LineChartDataCollection
 import com.den.steward.backend.states.PeriodType
 import com.den.steward.backend.states.allTabState.AllTransactionSummary
 import com.den.steward.helper.formatToAmount
 import com.den.steward.helper.formattedDate
+import com.den.steward.helper.getCurrencySymbol
 import com.den.steward.helper.title
 import com.den.steward.ui.componentExtenison.shimmerEffect
-import com.den.steward.ui.components.charts.ComposeLineChart
+import com.developerstring.jetco.ui.charts.linegraph.MultiLineGraph
+import com.developerstring.jetco.ui.charts.linegraph.config.LineGraphDefaults
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -167,15 +175,106 @@ fun AllTabSummaryChart(
         when (allTransactionChartData) {
             is DataState.Success -> {
                 val chartData = allTransactionChartData.data
-                if (chartData.xAxisLabels.isEmpty() || chartData.lineData.isEmpty()) {
+
+                if (chartData.xAxisLabels.isEmpty() || chartData.lineGraphSeries.isEmpty()) {
                     AllTabSummaryChartEmptyView()
                 } else {
-                    ComposeLineChart(
-                        labels = remember { chartData.xAxisLabels },
-                        data = remember {
-                            chartData.lineData
-                        }
+                    val labels = remember(chartData) { chartData.xAxisLabels }
+                    val seriesList = remember(chartData) { chartData.lineGraphSeries }
+
+                    MultiLineGraph(
+                        labels = labels,
+                        seriesList = seriesList,
+                        scrollEnabled = labels.size > 5,
+                        chartHeight = 180.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalDrawPadding = 10.dp,
+                        yAxisConfig = LineGraphDefaults.yAxisConfig(
+                            axisScaleCount = 5,
+                            isAxisLineEnabled = false,
+                            textStyle = TextStyle(
+                                color = MaterialTheme.colorScheme.onSurface
+                            ),
+                            textPrefix = getCurrencySymbol()
+                        ),
+                        xAxisConfig = LineGraphDefaults.xAxisConfig(
+                            textStyle = TextStyle(
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        ),
+                        enableLegend = false,
+                        customPointMarker = { name, label, value, offset, color ->
+                            if (value > 0) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(14.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.background,
+                                            CircleShape
+                                        )
+                                        .border(2.dp, color, CircleShape)
+                                )
+                            }
+                        },
+                        customPopup = { name, label, value, onDismiss ->
+                            val transactionType = TransactionType.entries.firstOrNull {
+                                it.name.title.equals(name, ignoreCase = true)
+                            } ?: TransactionType.EARNINGS
+                            val color = colorResource(transactionType.color)
+
+                            if (value > 0) {
+                                Popup(
+                                    alignment = Alignment.Center,
+                                    onDismissRequest = onDismiss
+                                ) {
+                                    Card(
+                                        shape = RoundedCornerShape(12.dp),
+                                        elevation = CardDefaults.cardElevation(8.dp),
+                                        colors = CardDefaults.cardColors()
+                                            .copy(
+                                                containerColor = color,
+                                                contentColor = Color.White
+                                            )
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(16.dp)
+                                        ) {
+                                            Text(
+                                                label,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+
+                                            HorizontalDivider(
+                                                modifier = Modifier
+                                                    .width(50.dp)
+                                                    .padding(vertical = 2.dp),
+                                                color = Color.White
+                                            )
+
+                                            Text(
+                                                name,
+                                                style = MaterialTheme.typography.labelSmall
+                                            )
+
+                                            Text(
+                                                value.formatToAmount(),
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        liveUpdateConfig = LineGraphDefaults.liveUpdateConfig(enabled = true)
                     )
+//                    ComposeLineChart(
+//                        labels = remember { chartData.xAxisLabels },
+//                        data = remember {
+//                            chartData.lineData
+//                        }
+//                    )
 //                    VicoLineChart(
 //                        chartDataCollection = chartData,
 //                        modifier = Modifier.fillMaxSize(),

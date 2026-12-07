@@ -504,3 +504,18 @@ fun DayOfWeek.nextTriggerMillisByWeekDay(
     if (!target.isAfter(now)) target = target.plusWeeks(1)
     return target.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 }
+
+
+fun Int.toOrdinal(): String {
+    val suffix = when (this % 100) {
+        11, 12, 13 -> "th"
+        else -> when (this % 10) {
+            1 -> "st"
+            2 -> "nd"
+            3 -> "rd"
+            else -> "th"
+        }
+    }
+
+    return "$this$suffix"
+}

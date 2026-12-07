@@ -7,6 +7,7 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.den.steward.backend.entitles.GoalStatus
+import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.states.DataNotifier
@@ -21,9 +22,14 @@ import com.den.steward.helper.formatToAmount
 import com.den.steward.helper.title
 import com.den.steward.helper.toEpochMillis
 import com.den.steward.helper.toLocalDateTime
+import com.den.steward.helper.toOrdinal
 import com.den.steward.ui.components.fields.TransactionFieldState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,8 +42,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.temporal.WeekFields
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -61,6 +71,243 @@ class GoalDetailScreenViewModel @Inject constructor(
     private val transactionFlows = ConcurrentHashMap<String, StateFlow<DataState<Transaction>>>()
     val dataUpdateState = updateTransaction.dataUpdateState
 
+
+    val achievements = _goalDetailUiState
+        .map { state ->
+            val transaction = state.currentGoalTransaction
+                ?: return@map persistentMapOf()
+
+            val achievement = transaction.achievement
+
+            when (transaction.repeatable) {
+                Recurrence.Weekly, is Recurrence.OnDays -> {
+                    val totals = sortedMapOf<DayOfWeek, Double>()
+
+                    achievement.forEach { item ->
+                        val day = item.startAt
+                            .toLocalDateTime()
+                            .dayOfWeek
+
+                        totals[day] = (totals[day] ?: 0.0) + item.value
+                    }
+
+                    val finalTotals = if (totals.size == 1) {
+                        val singleDay = totals.keys.first()
+                        val prevDay = singleDay.minus(1)
+                        val padded = sortedMapOf<DayOfWeek, Double>()
+                        padded[prevDay] = 0.0
+                        padded[singleDay] = totals.getValue(singleDay)
+                        padded
+                    } else {
+                        totals
+                    }
+
+                    finalTotals.mapKeys { (day, _) ->
+                        day.name.take(3)
+                            .lowercase()
+                            .replaceFirstChar { it.uppercase() }
+                    }.mapValues { (_, value) ->
+                        value.toFloat()
+                    }.toImmutableMap()
+                }
+
+                else -> {
+                    val totals = sortedMapOf<Int, Double>()
+
+                    achievement.forEach { item ->
+                        val day = item.startAt
+                            .toLocalDateTime()
+                            .dayOfMonth
+
+                        totals[day] = (totals[day] ?: 0.0) + item.value
+                    }
+
+                    val finalTotals = if (totals.size == 1) {
+                        val singleDay = totals.keys.first()
+                        val prevDay = if (singleDay > 1) singleDay - 1 else singleDay
+                        val nextDay = if (singleDay > 1) singleDay else singleDay + 1
+                        val padded = sortedMapOf<Int, Double>()
+                        if (prevDay != singleDay) {
+                            padded[prevDay] = 0.0
+                            padded[singleDay] = totals.getValue(singleDay)
+                        } else {
+                            padded[singleDay] = totals.getValue(singleDay)
+                            padded[nextDay] = 0.0
+                        }
+                        padded
+                    } else {
+                        totals
+                    }
+
+                    finalTotals.mapKeys { (day, _) ->
+                        day.toOrdinal()
+                    }.mapValues { (_, value) ->
+                        value.toFloat()
+                    }.toImmutableMap()
+                }
+            }
+
+        }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = persistentMapOf()
+        )
+
+    val achievementsByWeek = _goalDetailUiState
+        .map { state ->
+            val transaction = state.currentGoalTransaction
+                ?: return@map persistentMapOf()
+
+            val achievement = transaction.achievement
+            val weekFields = WeekFields.of(Locale.getDefault())
+
+            val now = LocalDateTime.now()
+            val currentYear = now.get(weekFields.weekBasedYear())
+            val currentWeek = now.get(weekFields.weekOfWeekBasedYear())
+            val currentWeekKey = "W${currentWeek} Y${currentYear}"
+
+            val weeklyGroup = achievement.groupBy { item ->
+                val dateTime = item.createdAt.toLocalDateTime()
+                val year = dateTime.get(weekFields.weekBasedYear())
+                val week = dateTime.get(weekFields.weekOfWeekBasedYear())
+
+                "W${week} Y${year}"
+            }
+
+            val orderedMap = linkedMapOf<String, List<Transaction.Achievement>>()
+
+            // 1. OverAll comes first
+            orderedMap["OverAll"] = achievement
+
+            // 2. Current Week comes second (if present)
+            if (weeklyGroup.containsKey(currentWeekKey)) {
+                orderedMap[currentWeekKey] = weeklyGroup.getValue(currentWeekKey)
+            }
+
+            // 3. Other weeks sorted in reverse chronological order (newest to oldest)
+            fun parseKey(k: String): Pair<Int, Int> {
+                val parts = k.split(" ")
+                val w = parts.getOrNull(0)?.removePrefix("W")?.toIntOrNull() ?: 0
+                val y = parts.getOrNull(1)?.removePrefix("Y")?.toIntOrNull() ?: 0
+                return Pair(y, w)
+            }
+
+            val otherKeys = weeklyGroup.keys
+                .filterNot { it == "OverAll" || it == currentWeekKey }
+                .sortedWith { key1, key2 ->
+                    val p1 = parseKey(key1)
+                    val p2 = parseKey(key2)
+                    compareBy<Pair<Int, Int>>({ it.first }, { it.second }).compare(p2, p1)
+                }
+
+            for (k in otherKeys) {
+                orderedMap[k] = weeklyGroup.getValue(k)
+            }
+
+            orderedMap.mapValues { (_, value) ->
+                val totals = sortedMapOf<DayOfWeek, Double>()
+
+                value.forEach { item ->
+                    val day = item.startAt
+                        .toLocalDateTime()
+                        .dayOfWeek
+
+                    totals[day] = (totals[day] ?: 0.0) + item.value
+                }
+
+                val finalTotals = if (totals.size == 1) {
+                    val singleDay = totals.keys.first()
+                    val prevDay = singleDay.minus(1)
+                    val padded = sortedMapOf<DayOfWeek, Double>()
+                    padded[prevDay] = 0.0
+                    padded[singleDay] = totals.getValue(singleDay)
+                    padded
+                } else {
+                    totals
+                }
+
+                finalTotals.mapKeys { (day, _) ->
+                    day.name.take(3)
+                        .lowercase()
+                        .replaceFirstChar { it.uppercase() }
+                }.mapValues { (_, value) ->
+                    value.toFloat()
+                }.toImmutableMap()
+            }.toImmutableMap()
+        }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = persistentMapOf()
+        )
+
+    val chartAchievementsByWeek = _goalDetailUiState
+        .map { state ->
+            val transaction = state.currentGoalTransaction
+                ?: return@map persistentMapOf()
+
+            val achievement = transaction.achievement
+            val weekFields = WeekFields.of(Locale.getDefault())
+
+            val weeklyGroup = achievement.groupBy { item ->
+                val dateTime = item.createdAt.toLocalDateTime()
+                val year = dateTime.get(weekFields.weekBasedYear())
+                val week = dateTime.get(weekFields.weekOfWeekBasedYear())
+                "W${week} Y${year}"
+            }
+
+            weeklyGroup.mapValues { (_, values) ->
+                val totals = sortedMapOf<DayOfWeek, Double>()
+
+                values.forEach { item ->
+                    val day = item.createdAt
+                        .toLocalDateTime()
+                        .dayOfWeek
+
+                    totals[day] = (totals[day] ?: 0.0) + item.value
+                }
+
+                val finalTotals = if (totals.size == 1) {
+                    val singleDay = totals.keys.first()
+                    val prevDay = singleDay.minus(1)
+                    val padded = sortedMapOf<DayOfWeek, Double>()
+                    padded[prevDay] = 0.0
+                    padded[singleDay] = totals.getValue(singleDay)
+                    padded
+                } else {
+                    totals
+                }
+
+                finalTotals.mapKeys { (day, _) ->
+                    day.name.take(3)
+                        .lowercase()
+                        .replaceFirstChar { it.uppercase() }
+                }.mapValues { (_, value) ->
+                    value.toFloat()
+                }.toImmutableMap()
+            }
+        }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = persistentMapOf()
+        )
+
+
+    val attainments = _goalDetailUiState
+        .map { (it.currentGoalTransaction?.attain ?: emptyList()).toImmutableList() }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = persistentListOf()
+        )
+
+
     fun getTransaction(transactionId: String): StateFlow<DataState<Transaction>> {
         return transactionFlows.getOrPut(transactionId) {
             dataFetchUseCase.fetchAllTransactions
@@ -69,11 +316,17 @@ class GoalDetailScreenViewModel @Inject constructor(
                         is DataState.Success -> {
                             val found = dataState.data.firstOrNull { it.id == transactionId }
                             if (found != null) {
+                                if (found is Transaction.Goal) {
+                                    _goalDetailUiState.update { it.copy(currentGoalTransaction = found) }
+                                }
                                 DataState.Success(found)
                             } else {
                                 val fetched =
                                     dataFetchUseCase.getTransaction(transactionId).getOrNull()
                                 if (fetched != null) {
+                                    if (fetched is Transaction.Goal) {
+                                        _goalDetailUiState.update { it.copy(currentGoalTransaction = fetched) }
+                                    }
                                     DataState.Success(fetched)
                                 } else {
                                     DataState.Error("Transaction not found")
@@ -93,6 +346,7 @@ class GoalDetailScreenViewModel @Inject constructor(
                 )
         }
     }
+
 
     fun fetchFulfillmentTransactions(transaction: Transaction.Goal): StateFlow<DataState<GoalData>> {
 

@@ -310,7 +310,8 @@ private fun IconSelectorDialogFooter(
         horizontalArrangement = Arrangement.Center
     ) {
         TextButton(
-            onClick = onDismiss
+            onClick = onDismiss,
+            modifier = Modifier.weight(0.5f)
         ) {
             Text(
                 "Cancel",
@@ -332,6 +333,7 @@ private fun IconSelectorDialogFooter(
                 onConfirm()
                 onDismiss()
             },
+            modifier = Modifier.weight(0.5f)
         ) {
             Text(
                 "Done",

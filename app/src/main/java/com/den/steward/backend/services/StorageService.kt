@@ -159,7 +159,11 @@ class StorageService @Inject constructor(
             val transactionRef = docRef.document(userId)
                 .collection(TRANSACTION_COLLECTION)
                 .document(transactionId)
-            val fulfillmentRef = transactionRef.collection(collection).document()
+            val fulfillmentRef = if (fulfillment is Transaction.Achievement) {
+                transactionRef.collection(collection).document("cycle_${fulfillment.endAt}")
+            } else {
+                transactionRef.collection(collection).document()
+            }
             val fulfillmentData = fulfillment.toMap.toMutableMap()
             fulfillmentData["id"] = fulfillmentRef.id
 

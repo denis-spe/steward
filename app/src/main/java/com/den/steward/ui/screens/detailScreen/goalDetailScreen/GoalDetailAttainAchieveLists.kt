@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -58,7 +56,6 @@ fun GoalDetailAttainAchieveLists(
     updateSelectedTransaction: (transaction: Transaction) -> Unit,
     goalData: DataState<GoalData>,
 ) {
-    val scroll = rememberScrollState()
     val showAttain = remember { mutableStateOf(false) }
     val showAchievement = remember { mutableStateOf(false) }
     val attainExpendIcon = if (showAttain.value) Icons.Default.KeyboardArrowDown
@@ -78,7 +75,6 @@ fun GoalDetailAttainAchieveLists(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scroll)
                     .padding(10.dp)
                     .zIndex(0.9f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -199,7 +195,6 @@ fun GoalDetailAttainAchieveLists(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(scroll)
                     .padding(10.dp)
                     .zIndex(0.9f),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
