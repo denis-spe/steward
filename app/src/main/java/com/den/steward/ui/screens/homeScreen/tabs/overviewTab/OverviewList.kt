@@ -99,14 +99,20 @@ internal fun OverviewTabHeader() {
 }
 
 @Composable
-internal fun OverviewTransactionList(transactions: List<Transaction>) {
+internal fun OverviewTransactionList(
+    transactions: List<Transaction>,
+    backStack: NavBackStack<NavKey>,
+) {
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(horizontal = 4.dp)
     ) {
         items(transactions, key = { "overview_tx_${it.id}" }) { transaction ->
-            OverviewTransactionItem(transaction = transaction)
+            OverviewTransactionItem(
+                transaction = transaction,
+                backStack = backStack
+            )
         }
     }
 }
@@ -130,7 +136,10 @@ internal fun OverviewGoalList(
 }
 
 @Composable
-internal fun OverviewLiabilityList(transactions: List<Transaction>) {
+internal fun OverviewLiabilityList(
+    transactions: List<Transaction>,
+    backStack: NavBackStack<NavKey>
+) {
     LazyRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -138,9 +147,15 @@ internal fun OverviewLiabilityList(transactions: List<Transaction>) {
     ) {
         items(transactions, key = { "overview_${it.type.name}_${it.id}" }) { transaction ->
             if (transaction is Transaction.Debt) {
-                OverviewDebtItem(transaction = transaction)
+                OverviewDebtItem(
+                    backStack = backStack,
+                    transaction = transaction
+                )
             } else {
-                OverviewLoanItem(transaction = transaction)
+                OverviewLoanItem(
+                    backStack = backStack,
+                    transaction = transaction
+                )
             }
         }
     }
@@ -217,7 +232,10 @@ internal fun OverviewLazyList(
                 when (header) {
                     "Transactions" -> {
                         item(key = "transactions") {
-                            OverviewTransactionList(transactions = transactions)
+                            OverviewTransactionList(
+                                backStack = backStack,
+                                transactions = transactions
+                            )
                         }
                     }
 
@@ -232,7 +250,10 @@ internal fun OverviewLazyList(
 
                     "Liabilities" -> {
                         item(key = "liabilities") {
-                            OverviewLiabilityList(transactions = transactions)
+                            OverviewLiabilityList(
+                                backStack = backStack,
+                                transactions = transactions
+                            )
                         }
                     }
                 }

@@ -39,10 +39,13 @@ import com.den.steward.helper.formattedTime
 import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.componentExtenison.shimmerEffect
 import com.den.steward.ui.screens.screenManager.GoalDetailRouter
+import com.den.steward.ui.screens.screenManager.LiabilityDetailRouter
+import com.den.steward.ui.screens.screenManager.TransactionDetailRouter
 
 @Composable
 fun OverviewTransactionItem(
-    transaction: Transaction
+    transaction: Transaction,
+    backStack: NavBackStack<NavKey>
 ) {
     val typeColor = colorResource(transaction.type.color)
     val amount = remember(transaction) { transaction.getFormattedAmountOrValue }
@@ -52,7 +55,10 @@ fun OverviewTransactionItem(
         modifier = Modifier.width(220.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        onClick = {
+            backStack.add(TransactionDetailRouter(transaction.id))
+        }
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -320,7 +326,8 @@ fun OverviewGoalItemShimmer() {
 
 @Composable
 fun OverviewLoanItem(
-    transaction: Transaction
+    transaction: Transaction,
+    backStack: NavBackStack<NavKey>
 ) {
     if (transaction !is Transaction.Lent) return
     val typeColor = colorResource(transaction.type.color)
@@ -334,7 +341,10 @@ fun OverviewLoanItem(
         modifier = Modifier.width(180.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        onClick = {
+            backStack.add(LiabilityDetailRouter(transaction.id))
+        }
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -424,7 +434,8 @@ fun OverviewLoanItemShimmer() {
 
 @Composable
 fun OverviewDebtItem(
-    transaction: Transaction
+    transaction: Transaction,
+    backStack: NavBackStack<NavKey>
 ) {
     if (transaction !is Transaction.Debt) return
     val typeColor = colorResource(transaction.type.color)
@@ -438,7 +449,10 @@ fun OverviewDebtItem(
         modifier = Modifier.width(180.dp),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        onClick = {
+            backStack.add(LiabilityDetailRouter(transaction.id))
+        }
     ) {
         Column(
             modifier = Modifier.padding(12.dp),

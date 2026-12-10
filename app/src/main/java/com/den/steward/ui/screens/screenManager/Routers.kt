@@ -45,3 +45,7 @@ data object LiabilityRouter : NavKey
 
 @Serializable
 data class GoalDetailRouter(val transactionId: String) : NavKey
+
+data class TransactionDetailRouter(val transactionId: String) : NavKey
+
+data class LiabilityDetailRouter(val transactionId: String) : NavKey

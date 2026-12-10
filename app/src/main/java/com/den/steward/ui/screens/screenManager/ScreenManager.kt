@@ -38,6 +38,8 @@ import com.den.steward.ui.screens.authScreen.registerScreen.EmailScreen
 import com.den.steward.ui.screens.authScreen.registerScreen.NameScreen
 import com.den.steward.ui.screens.authScreen.registerScreen.PasswordScreen
 import com.den.steward.ui.screens.detailScreen.goalDetailScreen.GoalDetailScreen
+import com.den.steward.ui.screens.detailScreen.liabilityDetailScreen.LiabilityDetailScreen
+import com.den.steward.ui.screens.detailScreen.transactionDetailScreen.TransactionDetailScreen
 import com.den.steward.ui.screens.goalScreen.GoalScreen
 import com.den.steward.ui.screens.homeScreen.HomeScreen
 import com.den.steward.ui.screens.liabilityScreen.LiabilityScreen
@@ -147,6 +149,24 @@ fun EntryProviderScope<NavKey>.featureAEntryBuilder(
     // ==== Goal Detail Screen =======
     entry<GoalDetailRouter> { router ->
         GoalDetailScreen(
+            transactionId = router.transactionId,
+            viewModel = hiltViewModel(),
+            backStack = backStack
+        )
+    }
+
+    // === Transaction Detail Screen =======
+    entry<TransactionDetailRouter> { router ->
+        TransactionDetailScreen(
+            transactionId = router.transactionId,
+            viewModel = hiltViewModel(),
+            backStack = backStack
+        )
+    }
+
+    // === Liability Detail Screen =======
+    entry<LiabilityDetailRouter> { router ->
+        LiabilityDetailScreen(
             transactionId = router.transactionId,
             viewModel = hiltViewModel(),
             backStack = backStack

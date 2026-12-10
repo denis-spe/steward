@@ -64,6 +64,11 @@ class GoalDetailScreenViewModel @Inject constructor(
 
     companion object {
         private const val TAG = "GoalDetailScreenViewModel"
+        private val sundayFirstDayOfWeekComparator = Comparator<DayOfWeek> { d1, d2 ->
+            val o1 = if (d1 == DayOfWeek.SUNDAY) 0 else d1.value
+            val o2 = if (d2 == DayOfWeek.SUNDAY) 0 else d2.value
+            o1.compareTo(o2)
+        }
     }
 
     private val _goalDetailUiState = MutableStateFlow(GoalDetailUiState())
@@ -81,10 +86,10 @@ class GoalDetailScreenViewModel @Inject constructor(
 
             when (transaction.repeatable) {
                 Recurrence.Weekly, is Recurrence.OnDays -> {
-                    val totals = sortedMapOf<DayOfWeek, Double>()
+                    val totals = sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
 
                     achievement.forEach { item ->
-                        val day = item.startAt
+                        val day = item.endAt
                             .toLocalDateTime()
                             .dayOfWeek
 
@@ -94,7 +99,7 @@ class GoalDetailScreenViewModel @Inject constructor(
                     val finalTotals = if (totals.size == 1) {
                         val singleDay = totals.keys.first()
                         val prevDay = singleDay.minus(1)
-                        val padded = sortedMapOf<DayOfWeek, Double>()
+                        val padded = sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
                         padded[prevDay] = 0.0
                         padded[singleDay] = totals.getValue(singleDay)
                         padded
@@ -115,7 +120,7 @@ class GoalDetailScreenViewModel @Inject constructor(
                     val totals = sortedMapOf<Int, Double>()
 
                     achievement.forEach { item ->
-                        val day = item.startAt
+                        val day = item.endAt
                             .toLocalDateTime()
                             .dayOfMonth
 
@@ -169,7 +174,7 @@ class GoalDetailScreenViewModel @Inject constructor(
             val currentWeekKey = "W${currentWeek} Y${currentYear}"
 
             val weeklyGroup = achievement.groupBy { item ->
-                val dateTime = item.createdAt.toLocalDateTime()
+                val dateTime = item.endAt.toLocalDateTime()
                 val year = dateTime.get(weekFields.weekBasedYear())
                 val week = dateTime.get(weekFields.weekOfWeekBasedYear())
 
@@ -207,10 +212,10 @@ class GoalDetailScreenViewModel @Inject constructor(
             }
 
             orderedMap.mapValues { (_, value) ->
-                val totals = sortedMapOf<DayOfWeek, Double>()
+                val totals = sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
 
                 value.forEach { item ->
-                    val day = item.startAt
+                    val day = item.endAt
                         .toLocalDateTime()
                         .dayOfWeek
 
@@ -220,7 +225,7 @@ class GoalDetailScreenViewModel @Inject constructor(
                 val finalTotals = if (totals.size == 1) {
                     val singleDay = totals.keys.first()
                     val prevDay = singleDay.minus(1)
-                    val padded = sortedMapOf<DayOfWeek, Double>()
+                    val padded = sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
                     padded[prevDay] = 0.0
                     padded[singleDay] = totals.getValue(singleDay)
                     padded
