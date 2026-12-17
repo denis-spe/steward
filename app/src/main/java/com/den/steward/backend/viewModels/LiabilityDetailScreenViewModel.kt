@@ -59,7 +59,7 @@ class LiabilityDetailScreenViewModel @Inject constructor(
                                 if (fetched != null) {
                                     DataState.Success(fetched)
                                 } else {
-                                    DataState.Error("Transaction not found")
+                                    DataState.Error("Liability not found")
                                 }
                             }
                         }
@@ -169,5 +169,9 @@ class LiabilityDetailScreenViewModel @Inject constructor(
         _liabilityDetailUiState.update {
             it.copy(openDeleteAllDialog = show)
         }
+    }
+
+    fun updateSelectedTransaction(transaction: Transaction?) {
+        updateTransaction.updateSelectedTransaction(transaction = transaction)
     }
 }

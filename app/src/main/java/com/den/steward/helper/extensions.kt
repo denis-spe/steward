@@ -341,6 +341,19 @@ val LocalDateTime.formatedDateTime: String
         return "$day ${month.title} $year, $hour:$minute"
     }
 
+val LocalDateTime.formatedWeekDayDateTime: String
+    get() {
+        val day = this.toLocalDate()
+            .dayOfMonth
+            .addZeroIfLessThenTen
+        val month = this.month.name.take(3).title
+        val year = this.year
+        val hour = this.hour.addZeroIfLessThenTen
+        val minute = this.minute.addZeroIfLessThenTen
+        val weekDay = this.dayOfWeek.name.take(3).title
+        return "$weekDay, $day ${month.title} $year, $hour:$minute"
+    }
+
 val LocalDate.formattedDate: String
     get() {
         val day = this

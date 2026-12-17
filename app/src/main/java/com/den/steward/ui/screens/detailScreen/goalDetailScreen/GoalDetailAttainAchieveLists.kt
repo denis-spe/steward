@@ -45,6 +45,7 @@ import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.states.goalDetailScreenState.GoalData
 import com.den.steward.helper.formatedDateTime
+import com.den.steward.helper.formatedWeekDayDateTime
 import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.componentExtenison.shimmerEffect
 import com.den.steward.ui.components.SwipeDismiss
@@ -455,13 +456,6 @@ fun GoalDetailAchievementListItem(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)
                             ) {
-                                Text(
-                                    text = transaction.createdAt.toLocalDateTime().formatedDateTime,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = Color.Gray
-                                    )
-                                )
-
                                 Surface(
                                     color = statusColor.copy(0.2f),
                                     shape = MaterialTheme.shapes.small,
@@ -479,6 +473,14 @@ fun GoalDetailAchievementListItem(
                                         )
                                     }
                                 }
+
+                                Text(
+                                    text = transaction.endAt.toLocalDateTime()
+                                        .formatedWeekDayDateTime,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        color = Color.Gray
+                                    )
+                                )
                             }
                         }
                     }

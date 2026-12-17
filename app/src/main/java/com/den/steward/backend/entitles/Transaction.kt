@@ -116,13 +116,14 @@ sealed class Transaction {
         val remainingAmount: Double get() = amount - totalRepayment
         val percentage: Double get() = if (amount > 0) (totalRepayment / amount) * 100 else 0.0
 
-        val status: LiabilitiesStatus get() {
-            return when {
-                remainingAmount <= 0.0 -> LiabilitiesStatus.PAID
-                remainingAmount == amount -> LiabilitiesStatus.UNPAID
-                else -> LiabilitiesStatus.PAYING
+        val status: LiabilitiesStatus
+            get() {
+                return when {
+                    remainingAmount <= 0.0 -> LiabilitiesStatus.PAID
+                    remainingAmount == amount -> LiabilitiesStatus.UNPAID
+                    else -> LiabilitiesStatus.PAYING
+                }
             }
-        }
     }
 
     @Stable
@@ -143,13 +144,14 @@ sealed class Transaction {
         val remainingAmount: Double get() = amount - totalRefund
         val percentage: Double get() = if (amount > 0) (totalRefund / amount) * 100 else 0.0
 
-        val status: LiabilitiesStatus get() {
-            return when {
-                remainingAmount <= 0.0 -> LiabilitiesStatus.PAID
-                remainingAmount == amount -> LiabilitiesStatus.UNPAID
-                else -> LiabilitiesStatus.PAYING
+        val status: LiabilitiesStatus
+            get() {
+                return when {
+                    remainingAmount <= 0.0 -> LiabilitiesStatus.PAID
+                    remainingAmount == amount -> LiabilitiesStatus.UNPAID
+                    else -> LiabilitiesStatus.PAYING
+                }
             }
-        }
     }
 
 
@@ -211,15 +213,16 @@ sealed class Transaction {
                 return now.isAfter(endAt.toLocalDateTime())
             }
 
-        val status: GoalStatus get() {
-            val time = System.currentTimeMillis()
-            return when {
-                remainingValue <= 0.0 -> GoalStatus.COMPLETED
-                time > endAt -> GoalStatus.FAILED
-                totalAttain == 0.0 && time < startedAt -> GoalStatus.NOT_STARTED
-                else -> GoalStatus.IN_PROGRESS
+        val status: GoalStatus
+            get() {
+                val time = System.currentTimeMillis()
+                return when {
+                    remainingValue <= 0.0 -> GoalStatus.COMPLETED
+                    time > endAt -> GoalStatus.FAILED
+                    totalAttain == 0.0 && time < startedAt -> GoalStatus.NOT_STARTED
+                    else -> GoalStatus.IN_PROGRESS
+                }
             }
-        }
     }
 
     @Stable
@@ -319,6 +322,7 @@ sealed class Transaction {
                         this.transactions.calculateFlow
                     }
                 }
+
                 is PlanFulfillment -> this.value
                 is Achievement -> this.value
                 is Exchange -> this.amount
@@ -380,7 +384,7 @@ sealed class Transaction {
 
     val getIcon: Int
         get() {
-            return when(this) {
+            return when (this) {
                 is Earnings -> this.selectedIcon
                 is Expense -> this.selectedIcon
                 is Lent -> this.selectedIcon
@@ -398,32 +402,32 @@ sealed class Transaction {
         }
 
     val getStatus: String?
-            get() = when(this) {
-        is Lent -> this.status.label
-        is Goal -> this.status.label
-        is Debt -> this.status.label
-        is Plan -> this.status.label
-                is Achievement -> this.status.label
-        is PlanFulfillment -> this.status.label
-        else -> null
-    }
+        get() = when (this) {
+            is Lent -> this.status.label
+            is Goal -> this.status.label
+            is Debt -> this.status.label
+            is Plan -> this.status.label
+            is Achievement -> this.status.label
+            is PlanFulfillment -> this.status.label
+            else -> null
+        }
 
     val getStatusColor: Int
         get() {
-        return when(this) {
-            is Lent -> this.status.color
-            is Debt -> this.status.color
-            is Goal -> this.status.color
-            is Plan -> this.status.color
-            is Achievement -> this.status.color
-            is PlanFulfillment -> this.status.color
-            else -> this.type.color
+            return when (this) {
+                is Lent -> this.status.color
+                is Debt -> this.status.color
+                is Goal -> this.status.color
+                is Plan -> this.status.color
+                is Achievement -> this.status.color
+                is PlanFulfillment -> this.status.color
+                else -> this.type.color
+            }
         }
-    }
 
     val getPercentage: Double?
         get() {
-            return when(this) {
+            return when (this) {
                 is Lent -> this.percentage
                 is Debt -> this.percentage
                 is Goal -> this.percentage
@@ -433,7 +437,7 @@ sealed class Transaction {
 
     val getParentTransaction: Transaction?
         get() {
-            return when(this) {
+            return when (this) {
                 is Settlement -> this.debt
                 is Repayment -> this.lent
                 is Attain -> this.goal
@@ -493,6 +497,36 @@ sealed class Transaction {
                 }
 
                 else -> null
+            }
+        }
+
+    val getTotalFulfil: String
+        get() {
+            return when (this) {
+                is Debt -> {
+                    this.totalRefund.formatToAmount()
+                }
+
+                is Lent -> {
+                    this.totalRepayment.formatToAmount()
+                }
+
+                else -> ""
+            }
+        }
+
+    val getFulfillAverage: String
+        get() {
+            return when (this) {
+                is Debt -> {
+                    this.settlement.map { it.amount }.average().formatToAmount()
+                }
+
+                is Lent -> {
+                    this.repayment.map { it.amount }.average().formatToAmount()
+                }
+
+                else -> ""
             }
         }
 }

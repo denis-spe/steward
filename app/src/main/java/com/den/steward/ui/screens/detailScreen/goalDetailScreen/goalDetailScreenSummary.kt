@@ -228,7 +228,7 @@ private fun GoalDetailMainSummary(
                                 fontWeight = FontWeight.Medium
                             )
                         ) {
-                            append((remaining ?: 0.0).formatToAmount())
+                            append(remaining.formatToAmount())
                         }
                     }
                 }
@@ -502,9 +502,15 @@ private fun GoalDetailStatistic(
 @Composable
 private fun GoalDetailChart(
     achievement: ImmutableMap<String, Float>,
-    target: Double
+    target: Double,
+    isOverAll: Boolean,
+    recurrence: Recurrence
 ) {
     val color = colorResource(R.color.achievement)
+    val recurrenceLabel = when (recurrence) {
+        Recurrence.Once -> "Achieved"
+        else -> "Average Achievement"
+    }
 
     Column(
         modifier = Modifier.fillMaxHeight(STAT_HEIGHT),
@@ -555,6 +561,7 @@ private fun GoalDetailChart(
                 customPointMarker = { _, value, _ ->
                     val pointColor = colorResource(
                         when {
+                            isOverAll -> R.color.achievement
                             value >= target -> GoalStatus.COMPLETED.color
                             else -> GoalStatus.FAILED.color
                         }
@@ -608,11 +615,18 @@ private fun GoalDetailChart(
                                         )
                                     )
 
-                                    Text(
-                                        status.name.title,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = colorResource(status.color)
-                                    )
+                                    if (isOverAll) {
+                                        Text(
+                                            recurrenceLabel,
+                                            style = MaterialTheme.typography.labelSmall,
+                                        )
+                                    } else {
+                                        Text(
+                                            status.name.title,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = colorResource(status.color)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -654,7 +668,7 @@ private fun GoalDetailStatSummary(
     val currentEntry = weeklyAchievementEntries.getOrNull(safeIdx)
 
     val achievementFetchLabel = when (transaction.repeatable) {
-        is Recurrence.OnDays, Recurrence.Weekly -> currentEntry?.key ?: "OverAll"
+        is Recurrence.OnDays, Recurrence.Weekly, Recurrence.Daily -> currentEntry?.key ?: "OverAll"
         else -> "OverAll"
     }
 
@@ -668,7 +682,10 @@ private fun GoalDetailStatSummary(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         if (weeklyAchievementEntries.size > 1 &&
-            (transaction.repeatable is Recurrence.OnDays || transaction.repeatable == Recurrence.Weekly)
+            (transaction.repeatable is Recurrence.OnDays ||
+                    transaction.repeatable == Recurrence.Weekly ||
+                    transaction.repeatable == Recurrence.Daily
+                    )
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -730,6 +747,8 @@ private fun GoalDetailStatSummary(
                 1 -> GoalDetailChart(
                     target = transaction.value,
                     achievement = achievements,
+                    isOverAll = achievementFetchLabel == "OverAll",
+                    recurrence = transaction.repeatable
                 )
             }
         }

@@ -2,6 +2,7 @@
 package com.den.steward.ui.screens.homeScreen.tabs.overviewTab
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.navigation3.runtime.NavKey
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.helper.formatToAmount
 import com.den.steward.helper.formattedTime
+import com.den.steward.helper.title
 import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.componentExtenison.shimmerEffect
 import com.den.steward.ui.screens.screenManager.GoalDetailRouter
@@ -91,17 +93,29 @@ fun OverviewTransactionItem(
                 )
             }
 
-            Column {
-                Text(
-                    text = amount,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = typeColor
-                )
-                Text(
-                    text = time,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = amount,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = typeColor
+                    )
+                    Text(
+                        text = time,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                Image(
+                    painter = painterResource(transaction.getSelectedIcon.icon),
+                    contentDescription = transaction.getLabel,
+                    modifier = Modifier.size(30.dp)
                 )
             }
         }
@@ -129,15 +143,31 @@ fun OverviewTransactionItemShimmer() {
                     .clip(MaterialTheme.shapes.small)
                     .shimmerEffect())
             }
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(modifier = Modifier
-                    .size(100.dp, 24.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .shimmerEffect())
-                Box(modifier = Modifier
-                    .size(60.dp, 12.dp)
-                    .clip(MaterialTheme.shapes.small)
-                    .shimmerEffect())
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(100.dp, 24.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .shimmerEffect()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(60.dp, 12.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .shimmerEffect()
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .shimmerEffect())
             }
         }
     }
@@ -203,6 +233,25 @@ fun OverviewGoalItem(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = transaction.repeatable.icon,
+                                contentDescription = null,
+                                modifier = Modifier.size(12.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+
+                            )
+
+                            Text(
+                                text = transaction.repeatable.name.title,
+                                style = MaterialTheme.typography.labelSmall
+                                    .copy(fontWeight = FontWeight.Medium),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
                 Column(
@@ -270,7 +319,7 @@ fun OverviewGoalItem(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Saved: ${transaction.totalAttain.formatToAmount()}",
+                        text = "Attained: ${transaction.totalAttain.formatToAmount()}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -299,6 +348,7 @@ fun OverviewGoalItemShimmer() {
                         .size(40.dp)
                         .clip(CircleShape)
                         .shimmerEffect())
+
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(modifier = Modifier
                             .size(120.dp, 18.dp)

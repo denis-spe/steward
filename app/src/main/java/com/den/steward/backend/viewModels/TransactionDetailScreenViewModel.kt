@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.states.transactionDetailUiState.TransactionDetailUiState
-import com.den.steward.backend.useCase.AddDataUseCase
 import com.den.steward.backend.useCase.DataDeletionUseCase
 import com.den.steward.backend.useCase.DataFetchUseCase
 import com.den.steward.backend.useCase.UpdateTransactionUseCase
@@ -34,7 +33,6 @@ import javax.inject.Inject
 class TransactionDetailScreenViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val deletionUseCase: DataDeletionUseCase,
-    private val addDataUseCase: AddDataUseCase,
     val updateTransaction: UpdateTransactionUseCase,
     private val dataFetchUseCase: DataFetchUseCase
 ) : ViewModel() {
@@ -94,20 +92,27 @@ class TransactionDetailScreenViewModel @Inject constructor(
     }
 
     // ===================== Delete =====================
-    fun deleteTransaction(transactionToBeDeleted: SnapshotStateList<Transaction>? = null) {
+    fun deleteTransaction(
+        transactionToBeDeleted: SnapshotStateList<Transaction>? = null,
+        onSuccess: () -> Unit = {}
+    ) {
+        val transaction =
+            _transactionDetailUiState.value.selectedTransactionToDelete ?: return
+
+        updateSelectedTransactionToDelete(null)
+        updateOpenDeleteDialog(false)
+
         viewModelScope.launch {
-            val transaction =
-                _transactionDetailUiState.value.selectedTransactionToDelete ?: return@launch
             runCatching {
-                deletionUseCase.deleteTransaction(transaction)
+                try {
+                    deletionUseCase.deleteTransaction(transaction)
+                } catch (e: Exception) {
+                    onSuccess()
+                }
             }.onSuccess {
                 transactionToBeDeleted?.removeIf { it.id == transaction.id }
             }
         }
-
-        // Reset the state
-        updateSelectedTransactionToDelete(null)
-        updateOpenDeleteDialog(false)
     }
 
     fun updateCorrectAmount(amount: String) {
@@ -148,9 +153,9 @@ class TransactionDetailScreenViewModel @Inject constructor(
         }
     }
 
-    fun updateOpenDeleteAllDialog(show: Boolean) {
-        _transactionDetailUiState.update {
-            it.copy(openDeleteAllDialog = show)
-        }
+
+    fun updateSelectedTransaction(transaction: Transaction?) {
+        updateTransaction.updateSelectedTransaction(transaction = transaction)
     }
+
 }

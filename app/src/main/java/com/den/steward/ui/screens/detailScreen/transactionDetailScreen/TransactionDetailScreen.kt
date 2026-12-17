@@ -5,16 +5,24 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
@@ -30,6 +38,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,6 +59,7 @@ import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.components.BackButton
 import com.den.steward.ui.components.DataDeletionDialog
 import com.den.steward.ui.dataUpdate.UpdateTransactionBottomDrawerSheet
+import com.den.steward.ui.theme.ExtendedTheme
 import kotlinx.coroutines.launch
 
 @Composable
@@ -76,14 +87,42 @@ fun TransactionDetailScreen(
         }
 
         is DataState.Error -> {
-            TransactionDetailScreenError(state.message)
+            if (state.message == "Transaction not found") {
+                TransactionDetailScreenDelete()
+                backStack.pop()
+
+            } else {
+                TransactionDetailScreenError(state.message)
+            }
         }
     }
 }
 
 @Composable
 private fun TransactionDetailScreenError(message: String) {
-    TODO("Not yet implemented")
+    Surface {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.WarningAmber,
+                    modifier = Modifier.size(60.dp),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -105,6 +144,13 @@ private fun TransactionDetailScreenContent(
         topBar = {
             TransactionDetailScreenTopBar(
                 backStack = backStack,
+                onDelete = {
+                    viewModel.updateOpenDeleteDialog(true)
+                    viewModel.updateSelectedTransactionToDelete(transaction)
+                },
+                onUpdate = {
+                    viewModel.updateSelectedTransaction(transaction)
+                }
             )
         },
     ) { innerPadding ->
@@ -124,9 +170,9 @@ private fun TransactionDetailScreenContent(
                 Column(
                     modifier = Modifier
                         .widthIn(300.dp)
-                        .padding(10.dp),
+                        .padding(10.dp, 30.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(15.dp)
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -165,13 +211,21 @@ private fun TransactionDetailScreenContent(
                             dateTime.formattedDate,
                             style = MaterialTheme.typography.titleMedium
                         )
+                        transaction.getAffectedAmount?.let {
+                            Text(
+                                "${it.label} Account",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = Color.Gray
+                                )
+                            )
+                        }
                     }
 
                     if (transaction.getNote.isNotEmpty()) {
                         Column(
                             modifier = Modifier
                                 .widthIn(300.dp)
-                                .heightIn(200.dp)
+                                .heightIn(max = 200.dp)
                                 .verticalScroll(scroll),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
@@ -183,6 +237,47 @@ private fun TransactionDetailScreenContent(
                         }
                     }
 
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Surface(
+                            color = color.copy(0.2f),
+                            shape = CircleShape
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(10.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Image(
+                                    painter = painterResource(transaction.type.icon),
+                                    contentDescription = "Payment Method Icon",
+                                    colorFilter = ColorFilter.tint(color),
+                                    modifier = Modifier.size(25.dp)
+                                )
+                            }
+                        }
+
+                        transaction.getPaymentMethodOrNull?.let {
+                            Surface(
+                                color = ExtendedTheme.colors.lightGray.copy(0.8f),
+                                shape = CircleShape
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .padding(10.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        painter = painterResource(it.icon),
+                                        contentDescription = "Payment Method Icon",
+                                        modifier = Modifier.size(25.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -235,7 +330,11 @@ private fun TransactionDetailScreenContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TransactionDetailScreenTopBar(backStack: NavBackStack<NavKey>) {
+fun TransactionDetailScreenTopBar(
+    backStack: NavBackStack<NavKey>,
+    onDelete: () -> Unit,
+    onUpdate: () -> Unit
+) {
     TopAppBar(
         title = {
 
@@ -243,6 +342,28 @@ fun TransactionDetailScreenTopBar(backStack: NavBackStack<NavKey>) {
         navigationIcon = {
             BackButton {
                 backStack.pop()
+            }
+        },
+        actions = {
+
+            IconButton(
+                onClick = onUpdate
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Update,
+                    contentDescription = "Update",
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    onDelete()
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteForever,
+                    contentDescription = "Delete",
+                )
             }
         }
     )
@@ -260,6 +381,27 @@ private fun TransactionDetailScreenLoading() {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+@Composable
+private fun TransactionDetailScreenDelete() {
+    Surface {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CircularProgressIndicator()
+                Text(
+                    text = "Deleting transaction...",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
     }

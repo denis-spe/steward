@@ -211,8 +211,9 @@ class GoalDetailScreenViewModel @Inject constructor(
                 orderedMap[k] = weeklyGroup.getValue(k)
             }
 
-            orderedMap.mapValues { (_, value) ->
+            orderedMap.mapValues { (key, value) ->
                 val totals = sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
+                val counts = mutableMapOf<DayOfWeek, Int>()
 
                 value.forEach { item ->
                     val day = item.endAt
@@ -220,6 +221,7 @@ class GoalDetailScreenViewModel @Inject constructor(
                         .dayOfWeek
 
                     totals[day] = (totals[day] ?: 0.0) + item.value
+                    counts[day] = (counts[day] ?: 0) + 1
                 }
 
                 val finalTotals = if (totals.size == 1) {
@@ -227,18 +229,34 @@ class GoalDetailScreenViewModel @Inject constructor(
                     val prevDay = singleDay.minus(1)
                     val padded = sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
                     padded[prevDay] = 0.0
-                    padded[singleDay] = totals.getValue(singleDay)
+                    val valToUse = if (key == "OverAll") {
+                        val c = counts[singleDay] ?: 1
+                        totals.getValue(singleDay) / c
+                    } else {
+                        totals.getValue(singleDay)
+                    }
+                    padded[singleDay] = valToUse
                     padded
                 } else {
-                    totals
+                    if (key == "OverAll") {
+                        val averaged =
+                            sortedMapOf<DayOfWeek, Double>(sundayFirstDayOfWeekComparator)
+                        totals.forEach { (day, totalSum) ->
+                            val c = counts[day] ?: 1
+                            averaged[day] = totalSum / c
+                        }
+                        averaged
+                    } else {
+                        totals
+                    }
                 }
 
                 finalTotals.mapKeys { (day, _) ->
                     day.name.take(3)
                         .lowercase()
                         .replaceFirstChar { it.uppercase() }
-                }.mapValues { (_, value) ->
-                    value.toFloat()
+                }.mapValues { (_, valDouble) ->
+                    valDouble.toFloat()
                 }.toImmutableMap()
             }.toImmutableMap()
         }
@@ -373,7 +391,8 @@ class GoalDetailScreenViewModel @Inject constructor(
                                 it.createdAt.toLocalDateTime().toLocalDate()
                             },
                             achieve = achieve.data.sortedByDescending {
-                                it.createdAt.toLocalDateTime().toLocalDate()
+                                (it as? Transaction.Achievement)?.endAt?.toLocalDateTime()
+                                    ?.toLocalDate() ?: it.createdAt.toLocalDateTime().toLocalDate()
                             }
                         )
                     )
@@ -398,7 +417,9 @@ class GoalDetailScreenViewModel @Inject constructor(
         // Clear the edit buffer of each TextFieldState
         newState.amount.clearText()
 
-        _goalDetailUiState.value = newState
+        _goalDetailUiState.value = newState.copy(
+            currentGoalTransaction = _goalDetailUiState.value.currentGoalTransaction
+        )
     }
 
     // ===================== Delete =====================

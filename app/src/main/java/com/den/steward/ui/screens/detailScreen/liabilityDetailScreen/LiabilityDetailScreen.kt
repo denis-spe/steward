@@ -10,15 +10,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DeleteForever
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -40,6 +44,7 @@ import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.viewModels.LiabilityDetailScreenViewModel
 import com.den.steward.helper.pop
+import com.den.steward.helper.title
 import com.den.steward.ui.components.BackButton
 import com.den.steward.ui.components.DataDeletionDialog
 import com.den.steward.ui.dataUpdate.UpdateTransactionBottomDrawerSheet
@@ -70,7 +75,12 @@ fun LiabilityDetailScreen(
         }
 
         is DataState.Error -> {
-            LiabilityDetailScreenError(state.message)
+            if (state.message == "Liability not found") {
+                LiabilityDetailScreenOnDeleting()
+                backStack.pop()
+            } else {
+                LiabilityDetailScreenError(state.message)
+            }
         }
     }
 }
@@ -126,7 +136,14 @@ private fun LiabilityDetailScreenContent(
         topBar = {
             LiabilityDetailScreenTopBar(
                 backStack = backStack,
-                transaction = transaction
+                transaction = transaction,
+                onDelete = {
+                    viewModel.updateOpenDeleteDialog(true)
+                    viewModel.updateSelectedTransactionToDelete(transaction)
+                },
+                onUpdate = {
+                    viewModel.updateSelectedTransaction(transaction)
+                }
             )
         },
 
@@ -150,7 +167,10 @@ private fun LiabilityDetailScreenContent(
                 .padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-
+            LiabilityDetailScreenLazyList(
+                transaction = transaction,
+                fulfillData = fulfillData
+            )
         }
     }
 
@@ -202,14 +222,44 @@ private fun LiabilityDetailScreenContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LiabilityDetailScreenTopBar(backStack: NavBackStack<NavKey>, transaction: Transaction) {
-    LargeTopAppBar(
+private fun LiabilityDetailScreenTopBar(
+    backStack: NavBackStack<NavKey>,
+    transaction: Transaction,
+    onDelete: () -> Unit = {},
+    onUpdate: () -> Unit = {}
+) {
+    TopAppBar(
         title = {
-
+            Text(
+                "${transaction.type.name.title} Liability",
+                style = MaterialTheme.typography.titleMedium
+            )
         },
         navigationIcon = {
             BackButton {
                 backStack.pop()
+            }
+        },
+        actions = {
+
+            IconButton(
+                onClick = onUpdate
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Update,
+                    contentDescription = "Update",
+                )
+            }
+
+            IconButton(
+                onClick = {
+                    onDelete()
+                }
+            ) {
+                Icon(
+                    imageVector = Icons.Default.DeleteForever,
+                    contentDescription = "Delete",
+                )
             }
         }
     )
@@ -227,6 +277,29 @@ private fun LiabilityDetailScreenLoading() {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 CircularProgressIndicator()
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiabilityDetailScreenOnDeleting() {
+    Surface {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                CircularProgressIndicator()
+                Text(
+                    text = "Deleting Liability...",
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    )
+                )
             }
         }
     }

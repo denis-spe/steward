@@ -1,6 +1,10 @@
 // Glory be to the LORD GOD of hosts
 package com.den.steward.backend.entitles
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.den.steward.helper.nextTriggerMillisByWeekDay
 import java.time.DayOfWeek
 import java.time.LocalDateTime
@@ -120,4 +124,10 @@ sealed interface Recurrence {
             return NONE
         }
     }
+
+    val icon: ImageVector
+        get() = when (this) {
+            Once -> Icons.Rounded.RepeatOne
+            else -> Icons.Default.Repeat
+        }
 }
