@@ -218,6 +218,11 @@ private fun LiabilityDetailScreenContent(
             }
         }
     )
+
+    LiabilityDetailScreenAddFulfillment(
+        transaction = transaction,
+        viewModel = viewModel
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

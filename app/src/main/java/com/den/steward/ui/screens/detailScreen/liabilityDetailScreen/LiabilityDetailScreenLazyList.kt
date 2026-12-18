@@ -127,7 +127,9 @@ fun LiabilityDetailScreenLazyList(
                     items(data.size, key = { data[it].id }) {
                         val fulfillmentTransaction = data[it]
                         FulfillmentTransactionCard(
-                            modifier = Modifier.animateItem(),
+                            modifier = Modifier
+                                .padding(bottom = 5.dp)
+                                .animateItem(),
                             fulfillmentTransaction = fulfillmentTransaction
                         )
                     }
@@ -256,7 +258,7 @@ fun FulfillmentTransactionCardShimmer(modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(bottom = 10.dp),
+            .padding(bottom = 5.dp),
         color = ExtendedTheme.colors.lightGray,
         shape = RoundedCornerShape(10.dp)
     ) {

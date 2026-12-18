@@ -5,17 +5,22 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
+import com.den.steward.backend.states.DataNotifier
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.states.liabilityDetailScreenState.LiabilityDetailUiState
 import com.den.steward.backend.useCase.AddDataUseCase
 import com.den.steward.backend.useCase.DataDeletionUseCase
 import com.den.steward.backend.useCase.DataFetchUseCase
 import com.den.steward.backend.useCase.UpdateTransactionUseCase
+import com.den.steward.helper.formatToAmount
+import com.den.steward.helper.toEpochMillis
 import com.den.steward.ui.components.fields.TransactionFieldState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +34,7 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 
 @HiltViewModel
@@ -173,5 +179,149 @@ class LiabilityDetailScreenViewModel @Inject constructor(
 
     fun updateSelectedTransaction(transaction: Transaction?) {
         updateTransaction.updateSelectedTransaction(transaction = transaction)
+    }
+
+    /**
+     * Updates the transaction payment method
+     * @param paymentMethod The new value for paymentMethod
+     */
+    fun updatePaymentMethod(paymentMethod: PaymentMethod) {
+        _liabilityDetailUiState.update { it.copy(paymentMethod = paymentMethod) }
+    }
+
+    /**
+     * Updates the transaction affect amount
+     * @param isAffectingAmount The new value for isAffectingAmount
+     */
+    fun updateIsAffectingAmount(isAffectingAmount: Boolean) {
+        _liabilityDetailUiState.update { it.copy(isAffectingAmount = isAffectingAmount) }
+    }
+
+    /**
+     * Updates the transaction amount field state
+     * @param state The new value for isAmountCorrect
+     */
+    fun updateIsAmountCorrect(state: TransactionFieldState) {
+        _liabilityDetailUiState.update { it.copy(isAmountCorrect = state) }
+    }
+
+    fun updateCorrectNote(note: String) {
+        _liabilityDetailUiState.update { it.copy(currentNote = note) }
+    }
+
+    fun addFulfillmentTransaction(selectedParentTransaction: Transaction) {
+        _liabilityDetailUiState.update { it.copy(isFulfillmentValid = TransactionFieldState.Initial) }
+
+        val currentState = _liabilityDetailUiState.value
+        val amountText = currentState.amount.text.toString()
+        val noteText = currentState.note.text.toString()
+
+        if (currentState.isSaving) {
+            _liabilityDetailUiState.update {
+                it.copy(
+                    isFulfillBtnClick = true,
+                    isSaving = false,
+                    isFulfillmentValid = TransactionFieldState.Error("Select transaction to fulfill")
+                )
+            }
+            return
+        }
+
+        val amountValue = amountText.toDoubleOrNull()
+        val isAmountInvalid = amountText.isEmpty() || amountValue == null || amountValue == 0.0
+
+        if (isAmountInvalid) {
+            _liabilityDetailUiState.update {
+                it.copy(
+                    isAmountCorrect = TransactionFieldState.Error("Amount cannot be empty or 0")
+                )
+            }
+            return
+        }
+
+        val createdAt =
+            currentState.localDateCreatedAt.atTime(currentState.localTimeCreatedAt).toEpochMillis()
+        val fulfillmentType = when (selectedParentTransaction.type) {
+            TransactionType.LENT -> TransactionType.REPAYMENT
+            TransactionType.DEBT -> TransactionType.SETTLEMENT
+            else -> null
+        }
+
+        val fulfillment = try {
+            when (fulfillmentType) {
+                TransactionType.REPAYMENT -> {
+                    if (selectedParentTransaction !is Transaction.Lent) throw IllegalArgumentException(
+                        "Parent must be Lent"
+                    )
+                    Transaction.Repayment(
+                        amount = amountValue,
+                        createdAt = createdAt,
+                        lent = selectedParentTransaction,
+                        paymentMethod = currentState.paymentMethod,
+                        affectAmount = currentState.isAffectingAmount,
+                        label = "${selectedParentTransaction.label} repayment",
+                        note = noteText
+                    )
+                }
+
+                TransactionType.SETTLEMENT -> {
+                    if (selectedParentTransaction !is Transaction.Debt) throw IllegalArgumentException(
+                        "Parent must be Debt"
+                    )
+                    Transaction.Settlement(
+                        amount = amountValue,
+                        createdAt = createdAt,
+                        debt = selectedParentTransaction,
+                        paymentMethod = currentState.paymentMethod,
+                        affectAmount = currentState.isAffectingAmount,
+                        label = "${selectedParentTransaction.label} settlement",
+                        note = noteText
+                    )
+                }
+
+                else -> throw IllegalArgumentException("Invalid fulfillment type")
+            }
+        } catch (e: Exception) {
+            _liabilityDetailUiState.update {
+                it.copy(
+                    isSaving = false,
+                    isFulfillmentValid = TransactionFieldState.Error(
+                        e.message ?: "Invalid fulfillment"
+                    )
+                )
+            }
+            return
+        }
+
+        // Immediately update state to indicate saving and close the sheet with instant notification
+        val notifier = DataNotifier(
+            text = "${
+                selectedParentTransaction.type.name.lowercase().replaceFirstChar { it.uppercase() }
+            } added successfully",
+            icon = selectedParentTransaction.getSelectedIcon.icon,
+            amount = amountValue.formatToAmount()
+        )
+
+        reset()
+        _liabilityDetailUiState.update { it.copy(dataNotifier = notifier) }
+
+        viewModelScope.launch {
+            try {
+                // Perform the database operation
+                addDataUseCase.addFulfillment(
+                    selectedParentTransaction.id,
+                    fulfillment
+                )
+
+            } catch (e: Exception) {
+                _liabilityDetailUiState.update { it.copy(isSaving = false) }
+            }
+        }
+
+        // Automatically clear notification state after 4 seconds
+        viewModelScope.launch {
+            delay(4000.milliseconds)
+            _liabilityDetailUiState.update { it.copy(dataNotifier = null) }
+        }
     }
 }

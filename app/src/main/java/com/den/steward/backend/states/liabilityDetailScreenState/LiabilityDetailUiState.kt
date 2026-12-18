@@ -3,6 +3,7 @@ package com.den.steward.backend.states.liabilityDetailScreenState
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.states.DataNotifier
 import com.den.steward.ui.components.fields.TransactionFieldState
@@ -38,4 +39,15 @@ data class LiabilityDetailUiState(
 
     val showFulfillmentTransactionAdditionBottomSheet: Boolean = false,
     val isStartNotEqualToEndDateTime: TransactionFieldState = TransactionFieldState.Initial,
-)
+
+    // Transaction payment method
+    val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+
+    // Transaction affect amount
+    val isAffectingAmount: Boolean = true,
+
+    // Transaction note
+    val note: TextFieldState = TextFieldState(),
+    val currentNote: String = "",
+
+    )
