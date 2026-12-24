@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -97,6 +96,7 @@ private val SUMMARY_SPACE = 10.dp
 
 @Composable
 fun GoalDetailScreenSummary(
+    modifier: Modifier = Modifier,
     transaction: Transaction.Goal,
     achievement: ImmutableMap<String, Float>,
     weeklyAchievement: Map<String, ImmutableMap<String, Float>>,
@@ -104,7 +104,7 @@ fun GoalDetailScreenSummary(
     val pager = rememberPagerState { SummaryType.entries.size }
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 10.dp)
             .zIndex(1f),
@@ -113,20 +113,21 @@ fun GoalDetailScreenSummary(
     ) {
         Column(
             modifier = Modifier.padding(10.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp)
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-
             HorizontalPager(
                 pager
             ) { page ->
                 when (page) {
                     SummaryType.OBJECTIVE.ordinal -> {
-                        GoalDetailMainSummary(transaction)
+                        GoalDetailMainSummary(
+                            transaction = transaction
+                        )
                     }
 
                     SummaryType.STAT.ordinal -> {
                         GoalDetailStatSummary(
-                            transaction,
+                            transaction = transaction,
                             achievement = achievement,
                             weeklyAchievement = weeklyAchievement
                         )
@@ -163,6 +164,7 @@ private fun SummaryRow(
 
 @Composable
 private fun GoalDetailMainSummary(
+    modifier: Modifier = Modifier,
     transaction: Transaction.Goal
 ) {
     val statusColor = colorResource(transaction.getStatusColor)
@@ -259,9 +261,8 @@ private fun GoalDetailMainSummary(
     val percentage = state.percentage.toFloat().coerceIn(0f, 100f)
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(SUMMARY_HEIGHT),
+        modifier = modifier
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE)
     ) {
         Column(
@@ -387,6 +388,7 @@ data class Mean(
 
 @Composable
 private fun GoalDetailStatistic(
+    modifier: Modifier = Modifier,
     transaction: Transaction.Goal,
     achievementMap: ImmutableMap<String, Float>
 ) {
@@ -416,7 +418,7 @@ private fun GoalDetailStatistic(
     }
 
     Column(
-        modifier = Modifier.fillMaxHeight(STAT_HEIGHT),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -501,6 +503,7 @@ private fun GoalDetailStatistic(
 
 @Composable
 private fun GoalDetailChart(
+    modifier: Modifier = Modifier,
     achievement: ImmutableMap<String, Float>,
     target: Double,
     isOverAll: Boolean,
@@ -513,7 +516,7 @@ private fun GoalDetailChart(
     }
 
     Column(
-        modifier = Modifier.fillMaxHeight(STAT_HEIGHT),
+        modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -652,6 +655,7 @@ private fun GoalDetailChart(
 
 @Composable
 private fun GoalDetailStatSummary(
+    modifier: Modifier = Modifier,
     transaction: Transaction.Goal,
     achievement: ImmutableMap<String, Float>,
     weeklyAchievement: Map<String, ImmutableMap<String, Float>>,
@@ -675,9 +679,8 @@ private fun GoalDetailStatSummary(
     val achievements = currentEntry?.value ?: achievement
 
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .fillMaxHeight(SUMMARY_HEIGHT),
+        modifier = modifier
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(SUMMARY_SPACE),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

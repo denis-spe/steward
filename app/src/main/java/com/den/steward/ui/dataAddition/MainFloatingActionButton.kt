@@ -11,36 +11,36 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.den.steward.backend.viewModels.DataAdditionViewModel
-
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import com.den.steward.backend.viewModels.DataAdditionViewModel
 
 @Composable
 fun MainFloatingActionButton(
-    dataAdditionViewModel: DataAdditionViewModel
+    dataAdditionViewModel: DataAdditionViewModel,
+    backStack: NavBackStack<NavKey>
 ) {
     val dataAdditionState by dataAdditionViewModel.dataAdditionState.collectAsStateWithLifecycle()
     val isExpanded = dataAdditionState.showMainBottomSheet
@@ -86,17 +86,15 @@ fun MainFloatingActionButton(
                         }
                     ) {
                         Text(
-                            text = "Exchange Amount",
+                            text = "Amount Accounts",
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.tertiary
                         )
                     }
-                    AddAmountExchangeButton(
-                        modifier = Modifier.size(subFabSize),
-                        elevation = FloatingActionButtonDefaults.elevation(2.dp),
-                        dataAdditionViewModel = dataAdditionViewModel
+                    AddAccountFloatingActionButton(
+                        backStack = backStack
                     )
                 }
 
@@ -172,7 +170,9 @@ fun MainFloatingActionButton(
             Icon(
                 imageVector = Icons.Default.Add,
                 contentDescription = if (isExpanded) "Close menu" else "Open menu",
-                modifier = Modifier.rotate(rotation).size(28.dp)
+                modifier = Modifier
+                    .rotate(rotation)
+                    .size(28.dp)
             )
         }
     }

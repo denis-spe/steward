@@ -1,6 +1,7 @@
 package com.den.steward.backend.useCase
 
 import android.util.Log
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
@@ -21,6 +22,10 @@ class AddDataUseCase @Inject constructor(
         private const val TAG = "AddDataUseCase"
     }
 
+    suspend fun addAccountType(accountType: AccountType): Result<String> {
+        return storageService.addAccountType(userId, accountType)
+    }
+
     suspend fun addFulfillment(transactionId: String, fulfillment: Transaction) {
         storageService.addFulfillment(userId, transactionId, fulfillment)
     }
@@ -38,6 +43,7 @@ class AddDataUseCase @Inject constructor(
                     note = dataTransferToViewModel.note,
                     createdAt = dataTransferToViewModel.createdAt,
                     paymentMethod = dataTransferToViewModel.paymentMethod,
+                    accountType = dataTransferToViewModel.accountType,
                     affectAmount = dataTransferToViewModel.isAffectingAmount ?: false,
                     selectedIcon = dataTransferToViewModel.selectedIcon.icon
                 )
@@ -47,6 +53,7 @@ class AddDataUseCase @Inject constructor(
                     note = dataTransferToViewModel.note,
                     createdAt = dataTransferToViewModel.createdAt,
                     paymentMethod = dataTransferToViewModel.paymentMethod,
+                    accountType = dataTransferToViewModel.accountType,
                     affectAmount = dataTransferToViewModel.isAffectingAmount ?: false,
                     selectedIcon = dataTransferToViewModel.selectedIcon.icon
                 )
@@ -56,6 +63,7 @@ class AddDataUseCase @Inject constructor(
                     note = dataTransferToViewModel.note,
                     createdAt = dataTransferToViewModel.createdAt,
                     paymentMethod = dataTransferToViewModel.paymentMethod,
+                    accountType = dataTransferToViewModel.accountType,
                     affectAmount = dataTransferToViewModel.isAffectingAmount ?: false,
                     selectedIcon = dataTransferToViewModel.selectedIcon.icon
                 )
@@ -65,6 +73,7 @@ class AddDataUseCase @Inject constructor(
                     note = dataTransferToViewModel.note,
                     createdAt = dataTransferToViewModel.createdAt,
                     paymentMethod = dataTransferToViewModel.paymentMethod,
+                    accountType = dataTransferToViewModel.accountType,
                     affectAmount = dataTransferToViewModel.isAffectingAmount ?: false,
                     selectedIcon = dataTransferToViewModel.selectedIcon.icon
                 )
@@ -74,6 +83,7 @@ class AddDataUseCase @Inject constructor(
                     note = dataTransferToViewModel.note,
                     createdAt = dataTransferToViewModel.createdAt,
                     paymentMethod = dataTransferToViewModel.paymentMethod,
+                    accountType = dataTransferToViewModel.accountType,
                     affectAmount = dataTransferToViewModel.isAffectingAmount ?: false,
                     selectedIcon = dataTransferToViewModel.selectedIcon.icon
                 )

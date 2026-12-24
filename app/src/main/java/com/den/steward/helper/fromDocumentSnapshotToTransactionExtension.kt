@@ -3,10 +3,11 @@ package com.den.steward.helper
 
 import android.util.Log
 import com.den.steward.R
+import com.den.steward.backend.entitles.Account
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.GoalType
 import com.den.steward.backend.entitles.LiabilitiesStatus
-import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.PlanStatus
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
@@ -14,7 +15,6 @@ import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.ui.components.icons
 import com.google.firebase.firestore.DocumentSnapshot
 
-private val paymentMethodMap = PaymentMethod.entries.associateBy { it.name }
 private val goalTypeMap = GoalType.entries.associateBy { it.name }
 private val goalStatusMap = GoalStatus.entries.associateBy { it.name }
 private val transactionTypeMap = TransactionType.entries.associateBy { it.name }
@@ -44,6 +44,14 @@ private fun DocumentSnapshot.resolveSelectedIconInt(type: String): Int {
     return getDefaultIconIntForType(type)
 }
 
+val DocumentSnapshot.toAccountType: AccountType
+    get() {
+        return AccountType(
+            accountName = getString("accountName") ?: "",
+            accountIconName = getString("accountIconName") ?: ""
+        )
+    }
+
 val DocumentSnapshot.toTransaction: Transaction?
     get() {
         val id = this.id
@@ -53,19 +61,14 @@ val DocumentSnapshot.toTransaction: Transaction?
         val createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis()
         val affectAmount = getBoolean("affectAmount") ?: false
         val amount = getDouble("amount") ?: 0.0
-        val paymentMethod = getString("paymentMethod")?.let { name ->
-            paymentMethodMap[name]
-        } ?: PaymentMethod.CASH
+        val paymentMethodStr = getString("paymentMethod") ?: getString("account")
+        val paymentMethod = Account.fromName(paymentMethodStr)
         val selectedIcon = resolveSelectedIconInt(type)
 
         return when (type) {
             TransactionType.EXCHANGE.name -> {
-                val from = getString("from")?.let { name ->
-                    paymentMethodMap[name]
-                } ?: PaymentMethod.CARD
-                val to = getString("to")?.let { name ->
-                    paymentMethodMap[name]
-                } ?: PaymentMethod.CARD
+                val from = Account.fromName(getString("from"))
+                val to = Account.fromName(getString("to"))
 
                 Transaction.Exchange(
                     id = id,
@@ -140,7 +143,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    selectedIcon = selectedIcon
+                    selectedIcon = selectedIcon,
+                    accountType = toAccountType
                 )
             }
 
@@ -153,7 +157,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    selectedIcon = selectedIcon
+                    selectedIcon = selectedIcon,
+                    accountType = toAccountType
                 )
             }
 
@@ -166,7 +171,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    selectedIcon = selectedIcon
+                    selectedIcon = selectedIcon,
+                    accountType = toAccountType
                 )
             }
 
@@ -179,7 +185,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    selectedIcon = selectedIcon
+                    selectedIcon = selectedIcon,
+                    accountType = toAccountType
                 )
             }
 
@@ -192,7 +199,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    selectedIcon = selectedIcon
+                    selectedIcon = selectedIcon,
+                    accountType = toAccountType
                 )
             }
 
@@ -206,7 +214,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    debt = Transaction.Debt(id = parentId)
+                    debt = Transaction.Debt(id = parentId),
+                    accountType = toAccountType
                 )
             }
 
@@ -220,7 +229,8 @@ val DocumentSnapshot.toTransaction: Transaction?
                     createdAt = createdAt,
                     paymentMethod = paymentMethod,
                     affectAmount = affectAmount,
-                    lent = Transaction.Lent(id = parentId)
+                    lent = Transaction.Lent(id = parentId),
+                    accountType = toAccountType
                 )
             }
 

@@ -163,6 +163,7 @@ fun HomeScreen(
             contentAlignment = Alignment.BottomEnd
         ) {
             MainFloatingActionButton(
+                backStack = backStack,
                 dataAdditionViewModel = dataAdditionViewModel
             )
         }

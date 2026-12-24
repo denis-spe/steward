@@ -28,6 +28,8 @@ import com.den.steward.backend.states.DataAdditionState
 import com.den.steward.backend.viewModels.DataAdditionViewModel
 import com.den.steward.ui.components.bottomDrawerSheet.BottomDrawerSheet
 import com.den.steward.ui.components.bottomDrawerSheet.BottomDrawerSheetItem
+import com.den.steward.ui.components.dialogs.AddAccountDialog
+import com.den.steward.ui.components.fields.AccountField
 import com.den.steward.ui.components.fields.TransactionAffectAmount
 import com.den.steward.ui.components.fields.TransactionAmountField
 import com.den.steward.ui.components.fields.TransactionDateField
@@ -35,7 +37,6 @@ import com.den.steward.ui.components.fields.TransactionFieldState
 import com.den.steward.ui.components.fields.TransactionIconSelector
 import com.den.steward.ui.components.fields.TransactionLabelField
 import com.den.steward.ui.components.fields.TransactionNoteField
-import com.den.steward.ui.components.fields.TransactionPaymentMethodField
 import com.den.steward.ui.components.fields.TransactionRecurrenceField
 import com.den.steward.ui.components.fields.TransactionTimeField
 import com.den.steward.ui.components.transactionbuttons.TransactionButtons
@@ -182,15 +183,15 @@ private fun TransactionBottomDrawerSheet(
                 onIconSelected = dataAdditionViewModel::updateSelectedIcon
             )
 
-            // Only show payment method field for non-goal transactions
+            // Only show account field for non-goal/plan transactions
             if (type != TransactionType.GOAL && type != TransactionType.PLAN) {
-                TransactionPaymentMethodField(
+                AccountField(
                     colorResId = type.color,
-                    selectedPaymentMethod = dataAdditionState.paymentMethod,
-                    onPaymentMethodChange = dataAdditionViewModel::updatePaymentMethod
+                    selectedAccount = dataAdditionState.selectedAccount,
+                    accounts = dataAdditionState.accounts,
+                    onAccountSelected = dataAdditionViewModel::updateSelectedAccount
                 )
             }
-
 
             // Only show recurrence field for goal transactions
             if (type == TransactionType.GOAL) {
@@ -217,4 +218,11 @@ private fun TransactionBottomDrawerSheet(
             )
         }
     }
+
+    AddAccountDialog(
+        show = dataAdditionState.showAddAccountDialog,
+        color = colorResource(id = type.color),
+        onDismiss = { dataAdditionViewModel.updateShowAddAccountDialog(false) },
+        onAddAccount = dataAdditionViewModel::addAccount
+    )
 }

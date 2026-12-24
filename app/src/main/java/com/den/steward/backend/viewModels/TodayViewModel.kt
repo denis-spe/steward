@@ -139,7 +139,6 @@ class TodayViewModel @Inject constructor(
 
                 groupPaymentMethod[fromPaymentMethod] = currentFrom - amount
                 groupPaymentMethod[toPaymentMethod] = currentTo + amount
-
             }
         }
 

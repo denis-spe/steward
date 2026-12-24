@@ -11,9 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ExpandLess
@@ -130,7 +129,6 @@ private fun GoalDetailScreenContent(
     val goalData by goalDataFlow.collectAsStateWithLifecycle()
     val achievement by viewModel.achievements.collectAsStateWithLifecycle()
     val weeklyAchievement by viewModel.achievementsByWeek.collectAsStateWithLifecycle()
-    val scroll = rememberScrollState()
 
     Scaffold(
         topBar = {
@@ -154,25 +152,33 @@ private fun GoalDetailScreenContent(
             }
         }
     ) { innerPadding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scroll),
+                .padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            GoalDetailScreenSummary(
-                transaction,
-                achievement = achievement,
-                weeklyAchievement = weeklyAchievement
-            )
+            item(
+                key = "GoalDetailScreenSummary"
+            ) {
+                GoalDetailScreenSummary(
+                    modifier = Modifier.fillParentMaxHeight(0.63f),
+                    transaction = transaction,
+                    achievement = achievement,
+                    weeklyAchievement = weeklyAchievement
+                )
+            }
 
-            GoalDetailAttainAchieveLists(
-                goalData = goalData,
-                swipedState = swipedState,
-                updateSelectedTransaction = viewModel.updateTransaction::updateSelectedTransaction,
-                updateSelectedTransactionToDelete = viewModel::updateSelectedTransactionToDelete,
-            )
+            item(
+                key = "GoalDetailAttainAchieveLists"
+            ) {
+                GoalDetailAttainAchieveLists(
+                    goalData = goalData,
+                    swipedState = swipedState,
+                    updateSelectedTransaction = viewModel.updateTransaction::updateSelectedTransaction,
+                    updateSelectedTransactionToDelete = viewModel::updateSelectedTransactionToDelete,
+                )
+            }
         }
     }
 

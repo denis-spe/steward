@@ -1,6 +1,7 @@
 package com.den.steward.backend.viewModels
 
 import androidx.compose.runtime.Immutable
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.TransactionType
@@ -16,6 +17,7 @@ data class DataTransferToViewModel(
     val note: String = "",
     val createdAt: Long,
     val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+    val accountType: AccountType = AccountType(),
     val endAt: Long = LocalDateTime.now().toEpochMillis(),
     val startedAt: Long = LocalDateTime.now().toEpochMillis(),
     val repeatable: Recurrence = Recurrence.NONE,

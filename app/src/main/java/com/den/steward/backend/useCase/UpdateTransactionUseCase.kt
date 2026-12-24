@@ -166,6 +166,7 @@ class UpdateTransactionUseCase @Inject constructor(
 
             when {
                 transaction.type != TransactionType.ACHIEVEMENT &&
+                        parentAmount > 0.0 &&
                         amountOrValue > parentAmount -> {
                     _dataUpdateState.update {
                         it.copy(

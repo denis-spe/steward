@@ -69,6 +69,7 @@ sealed class Transaction {
         override val createdAt: Long = System.currentTimeMillis(),
         val selectedIcon: Int = R.drawable.earnings,
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        val accountType: AccountType = AccountType(),
         val affectAmount: Boolean = false,
     ) : Transaction()
 
@@ -82,6 +83,7 @@ sealed class Transaction {
         override val createdAt: Long = System.currentTimeMillis(),
         val selectedIcon: Int = R.drawable.expense,
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        val accountType: AccountType = AccountType(),
         val affectAmount: Boolean = false,
     ) : Transaction()
 
@@ -95,6 +97,7 @@ sealed class Transaction {
         override val createdAt: Long = System.currentTimeMillis(),
         val selectedIcon: Int = R.drawable.savings,
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        val accountType: AccountType = AccountType(),
         val affectAmount: Boolean = false,
     ) : Transaction()
 
@@ -110,7 +113,8 @@ sealed class Transaction {
         val selectedIcon: Int = R.drawable.lent,
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
         val affectAmount: Boolean = false,
-        val liabilitiesStatus: LiabilitiesStatus = LiabilitiesStatus.UNPAID
+        val liabilitiesStatus: LiabilitiesStatus = LiabilitiesStatus.UNPAID,
+        val accountType: AccountType = AccountType(),
     ) : Transaction() {
         val totalRepayment: Double get() = repayment.sumOf { it.amount }
         val remainingAmount: Double get() = amount - totalRepayment
@@ -137,6 +141,7 @@ sealed class Transaction {
         override val createdAt: Long = System.currentTimeMillis(),
         val selectedIcon: Int = R.drawable.debt,
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        val accountType: AccountType = AccountType(),
         val affectAmount: Boolean = false,
         val liabilitiesStatus: LiabilitiesStatus = LiabilitiesStatus.UNPAID
     ) : Transaction() {
@@ -164,6 +169,7 @@ sealed class Transaction {
         override val type: TransactionType = TransactionType.SETTLEMENT,
         override val createdAt: Long = System.currentTimeMillis(),
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        val accountType: AccountType = AccountType(),
         val affectAmount: Boolean = false,
         val debt: Debt = Debt()
     ) : Transaction()
@@ -177,6 +183,7 @@ sealed class Transaction {
         override val type: TransactionType = TransactionType.REPAYMENT,
         override val createdAt: Long = System.currentTimeMillis(),
         val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+        val accountType: AccountType = AccountType(),
         val affectAmount: Boolean = false,
         val lentId: String = "",
         val lent: Lent = Lent()
@@ -197,6 +204,7 @@ sealed class Transaction {
         val startedAt: Long = System.currentTimeMillis(),
         val endAt: Long = System.currentTimeMillis(),
         val repeatable: Recurrence = Recurrence.NONE,
+        val accountType: AccountType = AccountType(),
     ) : Transaction() {
         val totalAttain get() = attain.sumOf { it.value }
         val remainingValue: Double
@@ -276,6 +284,25 @@ sealed class Transaction {
                 is Settlement -> this.paymentMethod
                 is Repayment -> this.paymentMethod
                 is Savings -> this.paymentMethod
+                is PlanFulfillment -> null
+                is Plan -> null
+                is Attain -> null
+                is Achievement -> null
+                is Exchange -> null
+            }
+        }
+
+    val getAccountType: AccountType?
+        get() {
+            return when (this) {
+                is Earnings -> this.accountType
+                is Expense -> this.accountType
+                is Lent -> this.accountType
+                is Debt -> this.accountType
+                is Goal -> this.accountType
+                is Settlement -> this.accountType
+                is Repayment -> this.accountType
+                is Savings -> this.accountType
                 is PlanFulfillment -> null
                 is Plan -> null
                 is Attain -> null

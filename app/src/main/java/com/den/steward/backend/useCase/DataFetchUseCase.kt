@@ -1,14 +1,17 @@
 // Glory be to LORD our GOD
 package com.den.steward.backend.useCase
 
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.services.service.Account
 import com.den.steward.backend.services.service.Storage
 import com.den.steward.backend.states.DataState
+import com.den.steward.helper.calculateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -55,6 +58,43 @@ class DataFetchUseCase @Inject constructor(
             // 4. Provide a fallback for null messages
             emit(DataState.Error(e.message ?: "An unknown error occurred"))
         }.flowOn(Dispatchers.IO)
+
+    val fetchAllAccountTypes: Flow<DataState<List<AccountType>>> =
+        storageService.fetchAllAccountTypes(userId)
+            .combine(fetchAllTransactions) { accountTypesResult, transactionsState ->
+                Pair(accountTypesResult, transactionsState)
+            }
+            .distinctUntilChanged()
+            .map { (accountTypesResult, transactionsState) ->
+                when (transactionsState) {
+                    is DataState.Error -> DataState.Error(transactionsState.message)
+                    is DataState.Loading -> DataState.Loading
+                    is DataState.Success -> {
+                        val dbAccounts = accountTypesResult.getOrNull().orEmpty()
+                        val transactions = transactionsState.data
+                        val txAccountTypes = transactions.mapNotNull { it.getAccountType }
+                            .filter { it.accountName.isNotBlank() }
+
+                        val allAccounts = (dbAccounts + txAccountTypes)
+                            .distinctBy { it.accountName.trim().lowercase() }
+
+                        val transactionsByAccount = transactions.groupBy {
+                            it.getAccountType?.accountName?.trim()?.lowercase()
+                        }
+
+                        val updatedAccounts = allAccounts.map { account ->
+                            val key = account.accountName.trim().lowercase()
+                            val flow = transactionsByAccount[key].orEmpty().calculateFlow
+                            account.copy(amount = flow)
+                        }
+
+                        DataState.Success(updatedAccounts)
+                    }
+                }
+            }
+            .catch { e ->
+                emit(DataState.Error(e.message ?: "An unknown error occurred"))
+            }.flowOn(Dispatchers.IO)
 
     suspend fun getTransaction(transactionId: String): Result<Transaction?> {
         return storageService.getTransaction(userId, transactionId)

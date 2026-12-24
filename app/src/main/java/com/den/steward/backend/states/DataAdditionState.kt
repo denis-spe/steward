@@ -3,6 +3,7 @@ package com.den.steward.backend.states
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Immutable
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.PlanStatus
 import com.den.steward.backend.entitles.Recurrence
@@ -82,6 +83,15 @@ data class DataAdditionState(
 
     // Transaction payment method
     val paymentMethod: PaymentMethod = PaymentMethod.CASH,
+
+    // Accounts
+    val accounts: List<AccountType> = emptyList(),
+    val selectedAccount: AccountType = AccountType(
+        id = "cash",
+        accountName = "Cash",
+        accountIconName = "Cash"
+    ),
+    val showAddAccountDialog: Boolean = false,
 
     // Transaction affect amount
     val isAffectingAmount: Boolean = true,

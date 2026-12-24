@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.den.steward.R
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.Recurrence
@@ -51,7 +52,70 @@ class DataAdditionViewModel @Inject constructor(
     private val _dataAdditionState = MutableStateFlow(DataAdditionState())
     val dataAdditionState = _dataAdditionState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            dataFetchUseCase.fetchAllAccountTypes.collect { result ->
+                if (result is DataState.Success) {
+                    val customAccounts = result.data
+
+                    if (customAccounts.isEmpty()) {
+                        addAccount("Cash", "Cash")
+                    }
+
+                    val combined = customAccounts.distinctBy { it.accountName }
+                    _dataAdditionState.update { state ->
+                        val updatedSelected =
+                            combined.find { it.accountName == state.selectedAccount.accountName }
+                                ?: state.selectedAccount
+                        state.copy(
+                            accounts = combined,
+                            selectedAccount = updatedSelected
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     // ============= State updates ===========
+    fun updateSelectedAccount(accountType: AccountType) {
+        _dataAdditionState.update { state ->
+            state.copy(
+                selectedAccount = accountType,
+                paymentMethod = com.den.steward.backend.entitles.Account.fromName(accountType.accountName)
+            )
+        }
+    }
+
+    fun updateShowAddAccountDialog(show: Boolean) {
+        _dataAdditionState.update { it.copy(showAddAccountDialog = show) }
+    }
+
+    fun addAccount(accountName: String, accountIconName: String) {
+        val name = accountName.trim()
+        if (name.isEmpty()) return
+        viewModelScope.launch {
+            val newAccount = AccountType(accountName = name, accountIconName = accountIconName)
+            val result = addDataUseCase.addAccountType(newAccount)
+            if (result.isSuccess) {
+                val accountWithId = newAccount.copy(id = result.getOrThrow())
+                _dataAdditionState.update { state ->
+                    val updatedAccounts =
+                        (state.accounts + accountWithId).distinctBy { it.accountName }
+                    state.copy(
+                        accounts = updatedAccounts,
+                        selectedAccount = accountWithId,
+                        paymentMethod = com.den.steward.backend.entitles.Account.fromName(
+                            accountWithId.accountName
+                        ),
+                        showAddAccountDialog = false
+                    )
+                }
+            } else {
+                Log.e(TAG, "Failed to add account: ${result.exceptionOrNull()?.message}")
+            }
+        }
+    }
     /**
      * Updates the show transaction addition bottom sheet state
      * @param show The new value for showTransactionAdditionBottomSheet
@@ -224,7 +288,11 @@ class DataAdditionViewModel @Inject constructor(
     }
 
     fun reset() {
-        val newState = DataAdditionState()
+        val currentState = _dataAdditionState.value
+        val newState = DataAdditionState(
+            accounts = currentState.accounts,
+            selectedAccount = currentState.selectedAccount
+        )
 
         // Clear the edit buffer of each TextFieldState
         newState.label.clearText()
@@ -376,6 +444,7 @@ class DataAdditionViewModel @Inject constructor(
         val endAt = currentState.endAt.toEpochMillis()
         val recurrence = currentState.recurrence
         val selectedIcon = currentState.selectedIcon
+        val selectedAccount = currentState.selectedAccount
         val fromPayment = currentState.fromPayment
         val toPayment = currentState.toPayment
 
@@ -400,6 +469,7 @@ class DataAdditionViewModel @Inject constructor(
                         note = noteText,
                         createdAt = createdAt,
                         paymentMethod = paymentMethod,
+                        accountType = selectedAccount,
                         isAffectingAmount = isAffectingAmount,
                         transactionType = transactionType,
                         startedAt = startAt,
@@ -462,6 +532,7 @@ class DataAdditionViewModel @Inject constructor(
                         createdAt = createdAt,
                         lent = parent,
                         paymentMethod = currentState.paymentMethod,
+                        accountType = currentState.selectedAccount,
                         affectAmount = currentState.isAffectingAmount,
                         label = "${parent.label} repayment",
                         note = noteText
@@ -475,6 +546,7 @@ class DataAdditionViewModel @Inject constructor(
                         createdAt = createdAt,
                         debt = parent,
                         paymentMethod = currentState.paymentMethod,
+                        accountType = currentState.selectedAccount,
                         affectAmount = currentState.isAffectingAmount,
                         label = "${parent.label} settlement",
                         note = noteText

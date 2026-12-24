@@ -1,12 +1,14 @@
 package com.den.steward.backend.services
 
 import android.util.Log
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.services.service.Storage
 import com.den.steward.helper.nextCycle
+import com.den.steward.helper.toAccountType
 import com.den.steward.helper.toMap
 import com.den.steward.helper.toTransaction
 import com.google.firebase.firestore.FirebaseFirestore
@@ -39,6 +41,7 @@ class StorageService @Inject constructor(
         private const val ATTAIN_COLLECTION = "Attain"
         private const val ACHIEVEMENT_COLLECTION = "Achievement"
         private const val PLAN_COLLECTION = "Plans"
+        private const val ACCOUNT_COLLECTION = "Accounts"
         private const val TAG = "StorageService"
         private const val SERVER_ACK_TIMEOUT_MS = 10_000L
     }
@@ -825,5 +828,73 @@ class StorageService @Inject constructor(
                 fulfillmentMap.clear()
             }
         }.flowOn(Dispatchers.IO).distinctUntilChanged()
+    }
+
+    /**
+     * Fetch all account types for a user
+     */
+    override fun fetchAllAccountTypes(userId: String): Flow<Result<List<AccountType>>> {
+        val collection = docRef.document(userId)
+            .collection(ACCOUNT_COLLECTION)
+
+        return callbackFlow {
+            val listener = collection.addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e(
+                        TAG,
+                        "Account listener failed",
+                        error
+                    )
+                    trySend(Result.failure(error))
+                    return@addSnapshotListener
+                }
+
+                val items = snapshot?.documents
+                    ?.mapNotNull { it.toAccountType }
+                    ?: emptyList()
+                trySend(Result.success(items))
+            }
+            awaitClose { listener.remove() }
+        }
+    }
+
+    /**
+     * Add a new account type for a user
+     */
+    override suspend fun addAccountType(
+        userId: String,
+        accountType: AccountType
+    ): Result<String> {
+        if (userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID is empty"))
+        }
+
+        return try {
+            val accountTypeRef = docRef.document(userId)
+                .collection(ACCOUNT_COLLECTION)
+                .document()
+
+            val accountData = accountType.toMap.toMutableMap()
+            accountData["id"] = accountTypeRef.id
+
+            val acknowledged = withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS.milliseconds) {
+                accountTypeRef.set(accountData).await()
+                true
+            } ?: false
+
+            if (!acknowledged) {
+                Log.d(
+                    TAG,
+                    "addTransaction applied locally; background server sync pending: ${accountTypeRef.id}"
+                )
+            }
+
+            Result.success(accountTypeRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to add transaction for user=$userId", e)
+            Result.failure(e)
+        }
     }
 }

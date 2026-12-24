@@ -37,7 +37,7 @@ fun TransactionPaymentMethodField(
 
 
     TransactionFieldCard(
-        title = "Payment",
+        title = "Account",
         headlineContent = {
             Text(
                 text = selectedPaymentMethod.label,

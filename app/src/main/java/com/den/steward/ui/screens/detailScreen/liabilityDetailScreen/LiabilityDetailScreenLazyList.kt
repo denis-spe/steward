@@ -25,8 +25,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,17 +44,21 @@ import com.den.steward.R
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.states.DataState
+import com.den.steward.backend.useCase.UpdateTransactionUseCase
 import com.den.steward.helper.formatedWeekDayDateTime
 import com.den.steward.helper.toLocalDateTime
 import com.den.steward.ui.componentExtenison.shimmerEffect
+import com.den.steward.ui.components.SwipeDismiss
 import com.den.steward.ui.theme.ExtendedTheme
 
 @Composable
 fun LiabilityDetailScreenLazyList(
     fulfillData: DataState<List<Transaction>>,
-    transaction: Transaction
+    transaction: Transaction,
+    updateTransaction: UpdateTransactionUseCase,
+    swipedState: MutableState<SwipeToDismissBoxState?>,
+    updateSelectedTransactionToDelete: (transaction: Transaction) -> Unit
 ) {
-
     val fulfillmentTitle = if (transaction is Transaction.Debt) {
         "Settlements"
     } else {
@@ -66,7 +73,7 @@ fun LiabilityDetailScreenLazyList(
 
     val color = colorResource(
         if (transaction is Transaction.Debt) {
-            TransactionType.DEBT.color
+            TransactionType.SETTLEMENT.color
         } else {
             TransactionType.REPAYMENT.color
         }
@@ -126,11 +133,26 @@ fun LiabilityDetailScreenLazyList(
 
                     items(data.size, key = { data[it].id }) {
                         val fulfillmentTransaction = data[it]
+                        val dismissState = rememberSwipeToDismissBoxState(
+                            positionalThreshold = { distance: Float ->
+                                distance * 0.5f
+                            }
+                        )
+
                         FulfillmentTransactionCard(
                             modifier = Modifier
                                 .padding(bottom = 5.dp)
                                 .animateItem(),
-                            fulfillmentTransaction = fulfillmentTransaction
+                            fulfillmentTransaction = fulfillmentTransaction,
+                            dismissState = dismissState,
+                            onUpdate = {
+                                swipedState.value = dismissState
+                                updateTransaction.updateSelectedTransaction(fulfillmentTransaction)
+                            },
+                            onDelete = {
+                                swipedState.value = dismissState
+                                updateSelectedTransactionToDelete(fulfillmentTransaction)
+                            }
                         )
                     }
                 } else {
@@ -296,7 +318,14 @@ fun FulfillmentTransactionCardShimmer(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun FulfillmentTransactionCard(modifier: Modifier = Modifier, fulfillmentTransaction: Transaction) {
+fun FulfillmentTransactionCard(
+    modifier: Modifier = Modifier,
+    fulfillmentTransaction: Transaction,
+    dismissState: SwipeToDismissBoxState,
+    onUpdate: () -> Unit = {},
+    onDelete: () -> Unit = {},
+    onClick: () -> Unit = {}
+) {
     val state = remember {
         object {
             val type = fulfillmentTransaction.type
@@ -309,31 +338,41 @@ fun FulfillmentTransactionCard(modifier: Modifier = Modifier, fulfillmentTransac
     }
 
     val color = colorResource(state.type.color)
+    val shape = RoundedCornerShape(10.dp)
 
-    Surface(
+    SwipeDismiss(
+        dismissState = dismissState,
+        shape = shape,
+        onUpdate = onUpdate,
+        onDelete = onDelete,
         modifier = modifier
-            .fillMaxWidth(),
-        color = ExtendedTheme.colors.lightGray,
-        shape = RoundedCornerShape(10.dp)
     ) {
-        Column {
-            Text(
-                text = state.amount,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(vertical = 10.dp, horizontal = 5.dp)
-            )
-            HorizontalDivider()
-            Surface(
-                color = ExtendedTheme.colors.lightGray,
-                modifier = modifier.fillMaxWidth()
-            ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth(),
+            color = ExtendedTheme.colors.lightGray,
+            shape = shape,
+            onClick = onClick
+        ) {
+            Column {
                 Text(
-                    text = state.createdAt,
-                    style = MaterialTheme.typography.bodySmall,
+                    text = state.amount,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontWeight = FontWeight.Bold
+                    ),
                     modifier = Modifier.padding(vertical = 10.dp, horizontal = 5.dp)
                 )
+                HorizontalDivider()
+                Surface(
+                    color = ExtendedTheme.colors.lightGray,
+                    modifier = modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = state.createdAt,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 5.dp)
+                    )
+                }
             }
         }
     }

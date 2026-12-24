@@ -46,6 +46,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
                 mapping["selectedIcon"] = this.getSelectedIcon.name
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Expense -> {
@@ -55,6 +57,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
                 mapping["selectedIcon"] = this.getSelectedIcon.name
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Lent -> {
@@ -64,6 +68,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
                 mapping["selectedIcon"] = this.getSelectedIcon.name
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Debt -> {
@@ -73,6 +79,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
                 mapping["selectedIcon"] = this.getSelectedIcon.name
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Savings -> {
@@ -82,6 +90,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
                 mapping["selectedIcon"] = this.getSelectedIcon.name
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Goal -> {
@@ -106,6 +116,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["note"] = this.note
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Repayment -> {
@@ -114,6 +126,8 @@ val Transaction.toMap: MutableMap<String, Any>
                 mapping["note"] = this.note
                 mapping["paymentMethod"] = this.paymentMethod.name
                 mapping["affectAmount"] = this.affectAmount
+                mapping["accountName"] = this.accountType.accountName
+                mapping["accountIconName"] = this.accountType.accountIconName
             }
 
             is Achievement -> {

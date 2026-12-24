@@ -169,7 +169,10 @@ private fun LiabilityDetailScreenContent(
         ) {
             LiabilityDetailScreenLazyList(
                 transaction = transaction,
-                fulfillData = fulfillData
+                fulfillData = fulfillData,
+                updateTransaction = viewModel.updateTransaction,
+                swipedState = swipedState,
+                updateSelectedTransactionToDelete = viewModel::updateSelectedTransactionToDelete
             )
         }
     }
