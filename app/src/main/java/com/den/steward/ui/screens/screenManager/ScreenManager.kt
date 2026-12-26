@@ -32,6 +32,7 @@ import com.den.steward.backend.viewModels.ScreenManagerViewModel
 import com.den.steward.backend.viewModels.SettingsViewModel
 import com.den.steward.backend.viewModels.WelcomeViewModel
 import com.den.steward.helper.pop
+import com.den.steward.ui.screens.amountAccountScreen.AmountAccountScreen
 import com.den.steward.ui.screens.authScreen.forgotPasswordScreen.ForgotPasswordScreen
 import com.den.steward.ui.screens.authScreen.loginScreen.LoginScreen
 import com.den.steward.ui.screens.authScreen.registerScreen.EmailScreen
@@ -168,6 +169,14 @@ fun EntryProviderScope<NavKey>.featureAEntryBuilder(
     entry<LiabilityDetailRouter> { router ->
         LiabilityDetailScreen(
             transactionId = router.transactionId,
+            viewModel = hiltViewModel(),
+            backStack = backStack
+        )
+    }
+
+    // === Amount Account Screen =======
+    entry<AmountAccountRouter> {
+        AmountAccountScreen(
             viewModel = hiltViewModel(),
             backStack = backStack
         )

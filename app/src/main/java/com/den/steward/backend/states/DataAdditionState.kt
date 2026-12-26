@@ -87,9 +87,9 @@ data class DataAdditionState(
     // Accounts
     val accounts: List<AccountType> = emptyList(),
     val selectedAccount: AccountType = AccountType(
-        id = "cash",
-        accountName = "Cash",
-        accountIconName = "Cash"
+        id = "Anonymous",
+        accountName = "Anonymous",
+        accountIconName = "Anonymous"
     ),
     val showAddAccountDialog: Boolean = false,
 

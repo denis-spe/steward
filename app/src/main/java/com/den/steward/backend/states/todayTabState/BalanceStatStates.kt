@@ -2,12 +2,12 @@
 package com.den.steward.backend.states.todayTabState
 
 import androidx.compose.runtime.Immutable
-import com.den.steward.backend.entitles.PaymentMethod
-import kotlinx.collections.immutable.ImmutableMap
-import kotlinx.collections.immutable.persistentMapOf
+import com.den.steward.backend.entitles.AccountType
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 
 @Immutable
 data class BalanceStatStates(
     val flow: Double = 0.0,
-    val paymentState: ImmutableMap<PaymentMethod?, Double> = persistentMapOf()
+    val accountTypes: ImmutableList<AccountType> = persistentListOf()
 )

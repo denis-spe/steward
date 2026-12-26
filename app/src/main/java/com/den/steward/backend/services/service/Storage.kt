@@ -62,4 +62,10 @@ interface Storage {
         transaction: Transaction,
         fulfillmentType: TransactionType?
     ): Flow<Result<List<Transaction>>>
+
+    suspend fun updateAccountType(
+        userId: String,
+        accountTypeId: String,
+        newAccountType: AccountType
+    ): Result<Unit>
 }

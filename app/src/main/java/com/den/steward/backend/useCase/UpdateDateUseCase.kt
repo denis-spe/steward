@@ -1,6 +1,7 @@
 
 package com.den.steward.backend.useCase
 
+import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.services.service.Account
 import com.den.steward.backend.services.service.Storage
@@ -33,6 +34,17 @@ class UpdateDateUseCase @Inject constructor(
             user,
             transactionId = transactionId,
             newTransaction = newTransaction,
+        )
+    }
+
+    suspend fun updateAccountType(
+        accountTypeId: String,
+        newAccountType: AccountType,
+    ) {
+        storageService.updateAccountType(
+            user,
+            accountTypeId = accountTypeId,
+            newAccountType = newAccountType,
         )
     }
 }

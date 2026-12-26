@@ -48,6 +48,46 @@ class StorageService @Inject constructor(
 
     private val docRef = firestore.collection(USER_COLLECTION)
 
+    /**
+     * Add a new account type for a user
+     */
+    override suspend fun addAccountType(
+        userId: String,
+        accountType: AccountType
+    ): Result<String> {
+        if (userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID is empty"))
+        }
+
+        return try {
+            val accountTypeRef = docRef.document(userId)
+                .collection(ACCOUNT_COLLECTION)
+                .document()
+
+            val accountData = accountType.toMap.toMutableMap()
+            accountData["id"] = accountTypeRef.id
+
+            val acknowledged = withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS.milliseconds) {
+                accountTypeRef.set(accountData).await()
+                true
+            } ?: false
+
+            if (!acknowledged) {
+                Log.d(
+                    TAG,
+                    "addTransaction applied locally; background server sync pending: ${accountTypeRef.id}"
+                )
+            }
+
+            Result.success(accountTypeRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to add transaction for user=$userId", e)
+            Result.failure(e)
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Add transaction
     // -------------------------------------------------------------------------
@@ -313,6 +353,9 @@ class StorageService @Inject constructor(
         transactionId: String,
         newTransaction: Transaction
     ): Result<Unit> {
+        if (userId.isBlank() || transactionId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID and transaction ID are required"))
+        }
         return try {
             val transactionRef = docRef.document(userId)
                 .collection(TRANSACTION_COLLECTION)
@@ -327,12 +370,38 @@ class StorageService @Inject constructor(
         }
     }
 
+    override suspend fun updateAccountType(
+        userId: String,
+        accountTypeId: String,
+        newAccountType: AccountType
+    ): Result<Unit> {
+        if (userId.isBlank() || accountTypeId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID and accountType ID are required"))
+        }
+        return try {
+            val accountTypeRef = docRef.document(userId)
+                .collection(ACCOUNT_COLLECTION)
+                .document(accountTypeId)
+
+            accountTypeRef.update(newAccountType.toMap).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to update accountType=$accountTypeId", e)
+            Result.failure(e)
+        }
+    }
+
     override suspend fun updateTransactionFulfillment(
         userId: String,
         transactionId: String,
         oldFulfillmentId: String,
         newFulfillment: Transaction
     ): Result<Unit> {
+        if (userId.isBlank() || transactionId.isBlank() || oldFulfillmentId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID, transaction ID and fulfillment ID are required"))
+        }
         val collection = when (newFulfillment) {
             is Transaction.Settlement -> SETTLEMENT_COLLECTION
             is Transaction.Repayment -> REPAYMENT_COLLECTION
@@ -484,20 +553,16 @@ class StorageService @Inject constructor(
     // -------------------------------------------------------------------------
     // Delete transaction / fulfillment
     // -------------------------------------------------------------------------
-    suspend fun deleteAttainDocs(userId: String, transactionId: String) {
-        val attainRef = docRef.document(userId)
-            .collection(TRANSACTION_COLLECTION)
-            .document(transactionId)
-            .collection(ATTAIN_COLLECTION)
-
-        val snapshot = attainRef.get().await()
-
-        // A batch holds at most 500 operations
-        snapshot.documents.chunked(500).forEach { chunk ->
-            val batch = docRef.firestore.batch()
-            chunk.forEach { batch.delete(it.reference) }
-            batch.commit().await()
+    suspend fun deleteAccountType(userId: String, accountTypeId: String) {
+        if (userId.isBlank() || accountTypeId.isBlank()) {
+            Log.e(TAG, "Cannot delete accountType: User ID or accountType ID is blank")
+            return
         }
+        val accountTypeRef = docRef.document(userId)
+            .collection(ACCOUNT_COLLECTION)
+            .document(accountTypeId)
+
+        accountTypeRef.delete().await()
     }
 
     override suspend fun deleteTransaction(
@@ -834,6 +899,9 @@ class StorageService @Inject constructor(
      * Fetch all account types for a user
      */
     override fun fetchAllAccountTypes(userId: String): Flow<Result<List<AccountType>>> {
+        if (userId.isBlank()) {
+            return kotlinx.coroutines.flow.flowOf(Result.success(emptyList()))
+        }
         val collection = docRef.document(userId)
             .collection(ACCOUNT_COLLECTION)
 
@@ -855,46 +923,6 @@ class StorageService @Inject constructor(
                 trySend(Result.success(items))
             }
             awaitClose { listener.remove() }
-        }
-    }
-
-    /**
-     * Add a new account type for a user
-     */
-    override suspend fun addAccountType(
-        userId: String,
-        accountType: AccountType
-    ): Result<String> {
-        if (userId.isBlank()) {
-            return Result.failure(IllegalArgumentException("User ID is empty"))
-        }
-
-        return try {
-            val accountTypeRef = docRef.document(userId)
-                .collection(ACCOUNT_COLLECTION)
-                .document()
-
-            val accountData = accountType.toMap.toMutableMap()
-            accountData["id"] = accountTypeRef.id
-
-            val acknowledged = withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS.milliseconds) {
-                accountTypeRef.set(accountData).await()
-                true
-            } ?: false
-
-            if (!acknowledged) {
-                Log.d(
-                    TAG,
-                    "addTransaction applied locally; background server sync pending: ${accountTypeRef.id}"
-                )
-            }
-
-            Result.success(accountTypeRef.id)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to add transaction for user=$userId", e)
-            Result.failure(e)
         }
     }
 }

@@ -29,7 +29,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -68,10 +67,11 @@ class TodayViewModel @Inject constructor(
 
     val todayTabDataState: StateFlow<DataState<TodayTabDataState>> = combine(
         dataFetchUseCase.fetchAllTransactions,
-        filterCriteriaFlow
-    ) { state, (filter, orderBy, sortBy) ->
-        when (state) {
-            is DataState.Success -> {
+        dataFetchUseCase.fetchAllAccountTypes,
+        filterCriteriaFlow,
+    ) { state, accountTypes, (filter, orderBy, sortBy) ->
+        when {
+            (state is DataState.Success && accountTypes is DataState.Success) -> {
                 val transactions = state.data
                 val startOfToday = getStartOfDayMillis(0)
                 val startOfTomorrow = getStartOfDayMillis(1)
@@ -85,9 +85,11 @@ class TodayViewModel @Inject constructor(
                     sortBy = sortBy
                 )
 
-                val balanceStatStates = handleBalanceStatStates(
-                    todayTransaction = todayTransactions,
-                    transactions = transactions
+                val balanceStatStates = BalanceStatStates(
+                    flow = todayTransactions.calculateFlow,
+                    accountTypes = accountTypes.data
+                        .sortedByDescending { it.amount }.take(3)
+                        .toImmutableList()
                 )
 
                 val liabilitiesStats = handleLiabilitiesPaymentStats(transactions)
@@ -104,8 +106,12 @@ class TodayViewModel @Inject constructor(
                     )
                 )
             }
-            is DataState.Error -> DataState.Error(state.message)
-            is DataState.Loading -> DataState.Loading
+
+            (state is DataState.Error && accountTypes is DataState.Error) -> {
+                DataState.Error(state.message)
+            }
+
+            else -> DataState.Loading
         }
     }
         .flowOn(Dispatchers.Default)
@@ -116,40 +122,6 @@ class TodayViewModel @Inject constructor(
         )
 
     // ==================== Helper Functions ====================
-    private fun handleBalanceStatStates(
-        todayTransaction: List<Transaction>,
-        transactions: List<Transaction>
-    ): BalanceStatStates {
-        val groupPaymentMethod = transactions.groupBy {
-            it.getPaymentMethodOrNull
-        }
-            .mapValues { (_, transactions) ->
-                transactions.calculateFlow
-            }.toMutableMap()
-        val flow = todayTransaction.calculateFlow
-
-        transactions.forEach { transaction ->
-            if (transaction is Transaction.Exchange) {
-                val amount = transaction.amount
-                val fromPaymentMethod = transaction.from
-                val toPaymentMethod = transaction.to
-
-                val currentFrom = groupPaymentMethod.getOrDefault(fromPaymentMethod, 0.0)
-                val currentTo = groupPaymentMethod.getOrDefault(toPaymentMethod, 0.0)
-
-                groupPaymentMethod[fromPaymentMethod] = currentFrom - amount
-                groupPaymentMethod[toPaymentMethod] = currentTo + amount
-            }
-        }
-
-
-
-        return BalanceStatStates(
-            flow = flow,
-            paymentState = groupPaymentMethod.toImmutableMap()
-        )
-    }
-
     private fun handleLiabilitiesPaymentStats(transactions: List<Transaction>): LiabilitiesPaymentStatsState {
         var totalLoan = 0.0
         var totalDebt = 0.0

@@ -267,7 +267,7 @@ private fun TodaySummaryView(balanceStatStates: BalanceStatStates) {
 
     val (
         flow,
-        paymentState
+        accountTypes
     ) = balanceStatStates
     val flowFormatted = remember(flow) {
         flow.formatToAmount()
@@ -329,9 +329,8 @@ private fun TodaySummaryView(balanceStatStates: BalanceStatStates) {
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (paymentState.isNotEmpty()) {
-                        for ((method, amount) in paymentState) {
-                            if (method == null) continue
+                    if (accountTypes.isNotEmpty()) {
+                        for (accountType in accountTypes) {
 
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
@@ -343,17 +342,17 @@ private fun TodaySummaryView(balanceStatStates: BalanceStatStates) {
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Image(
-                                        painter = painterResource(id = method.icon),
+                                        painter = painterResource(id = accountType.icon),
                                         contentDescription = null,
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Text(
-                                        text = method.label,
+                                        text = accountType.accountName,
                                         style = MaterialTheme.typography.bodyMedium
                                     )
                                 }
                                 Text(
-                                    text = amount.formatToAmount(),
+                                    text = accountType.amount.formatToAmount(),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Bold
                                 )

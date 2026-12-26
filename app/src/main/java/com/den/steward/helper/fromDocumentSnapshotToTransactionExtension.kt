@@ -46,7 +46,16 @@ private fun DocumentSnapshot.resolveSelectedIconInt(type: String): Int {
 
 val DocumentSnapshot.toAccountType: AccountType
     get() {
+        val idField = getString("id")
+        val accountId = if (!idField.isNullOrBlank() && reference.parent.id == "Accounts") {
+            idField
+        } else if (reference.parent.id == "Accounts") {
+            this.id
+        } else {
+            getString("accountId") ?: ""
+        }
         return AccountType(
+            id = accountId,
             accountName = getString("accountName") ?: "",
             accountIconName = getString("accountIconName") ?: ""
         )

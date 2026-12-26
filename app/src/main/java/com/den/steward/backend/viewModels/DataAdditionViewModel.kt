@@ -59,7 +59,7 @@ class DataAdditionViewModel @Inject constructor(
                     val customAccounts = result.data
 
                     if (customAccounts.isEmpty()) {
-                        addAccount("Cash", "Cash")
+                        addAccount("Anonymous", "Anonymous")
                     }
 
                     val combined = customAccounts.distinctBy { it.accountName }

@@ -57,4 +57,13 @@ class DataDeletionUseCase @Inject constructor(
             transactionIds
         )
     }
+
+    suspend fun deleteAccountType(
+        accountTypeId: String
+    ) {
+        storageService.deleteAccountType(
+            userId,
+            accountTypeId
+        )
+    }
 }
