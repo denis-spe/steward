@@ -167,7 +167,7 @@ fun AllTabLazyList(
                             key = "Space up"
                         ) {
                             Spacer(
-                                modifier = Modifier.height(55.dp)
+                                modifier = Modifier.height(110.dp)
                             )
                         }
                     }

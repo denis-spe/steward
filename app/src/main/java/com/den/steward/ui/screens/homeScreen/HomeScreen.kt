@@ -84,7 +84,7 @@ fun HomeScreen(
                         topDrawerState.value = true
                     }
                 )
-            }
+            },
         ) { padding ->
             when (homeUiState.currentTab) {
                 HomeTab.TODAY -> {

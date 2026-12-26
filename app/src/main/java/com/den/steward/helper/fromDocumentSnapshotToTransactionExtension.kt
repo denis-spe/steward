@@ -5,6 +5,7 @@ import android.util.Log
 import com.den.steward.R
 import com.den.steward.backend.entitles.Account
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.backend.entitles.AccountTypes
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.GoalType
 import com.den.steward.backend.entitles.LiabilitiesStatus
@@ -44,6 +45,24 @@ private fun DocumentSnapshot.resolveSelectedIconInt(type: String): Int {
     return getDefaultIconIntForType(type)
 }
 
+fun DocumentSnapshot.getDoubleOrNull(field: String): Double? {
+    val value = get(field) ?: return null
+    return when (value) {
+        is Number -> value.toDouble()
+        is String -> value.toDoubleOrNull()
+        else -> null
+    }
+}
+
+fun DocumentSnapshot.getBooleanOrFalse(field: String): Boolean {
+    val value = get(field) ?: return false
+    return when (value) {
+        is Boolean -> value
+        is String -> value.toBooleanStrictOrNull() ?: false
+        else -> false
+    }
+}
+
 val DocumentSnapshot.toAccountType: AccountType
     get() {
         val idField = getString("id")
@@ -57,7 +76,13 @@ val DocumentSnapshot.toAccountType: AccountType
         return AccountType(
             id = accountId,
             accountName = getString("accountName") ?: "",
-            accountIconName = getString("accountIconName") ?: ""
+            accountIconName = getString("accountIconName") ?: "",
+            accountType = getString("accountType")?.let { name ->
+                runCatching { AccountTypes.valueOf(name) }.getOrNull()
+            } ?: AccountTypes.CURRENT,
+            amount = getDoubleOrNull("amount") ?: 0.0,
+            addAmount = getDoubleOrNull("addAmount") ?: 0.0,
+            subtractAmount = getDoubleOrNull("subtractAmount") ?: 0.0
         )
     }
 
@@ -68,8 +93,8 @@ val DocumentSnapshot.toTransaction: Transaction?
         val type = getString("type") ?: ""
         val note = getString("note") ?: ""
         val createdAt = getTimestamp("createdAt")?.toDate()?.time ?: System.currentTimeMillis()
-        val affectAmount = getBoolean("affectAmount") ?: false
-        val amount = getDouble("amount") ?: 0.0
+        val affectAmount = getBooleanOrFalse("affectAmount")
+        val amount = getDoubleOrNull("amount") ?: 0.0
         val paymentMethodStr = getString("paymentMethod") ?: getString("account")
         val paymentMethod = Account.fromName(paymentMethodStr)
         val selectedIcon = resolveSelectedIconInt(type)
@@ -91,7 +116,7 @@ val DocumentSnapshot.toTransaction: Transaction?
             }
 
             TransactionType.GOAL.name -> {
-                val value = getDouble("value") ?: 0.0
+                val value = getDoubleOrNull("value") ?: 0.0
                 val goalType = getString("goalType")?.let { name ->
                     goalTypeMap[name]
                 } ?: GoalType.AMOUNT
@@ -114,7 +139,7 @@ val DocumentSnapshot.toTransaction: Transaction?
             }
 
             TransactionType.ATTAIN.name -> {
-                val value = getDouble("value") ?: 0.0
+                val value = getDoubleOrNull("value") ?: 0.0
                 val goalId = reference.parent.parent?.id ?: ""
                 Transaction.Attain(
                     id = id,
@@ -125,7 +150,7 @@ val DocumentSnapshot.toTransaction: Transaction?
             }
 
             TransactionType.ACHIEVEMENT.name -> {
-                val value = getDouble("value") ?: 0.0
+                val value = getDoubleOrNull("value") ?: 0.0
                 val startAt = getTimestamp("startAt")?.toDate()?.time ?: createdAt
                 val endAt = getTimestamp("endAt")?.toDate()?.time ?: createdAt
                 val status = getString("status")?.let { name ->
@@ -244,7 +269,7 @@ val DocumentSnapshot.toTransaction: Transaction?
             }
 
             TransactionType.PLAN.name -> {
-                val initialValue = getDouble("initialValue") ?: 0.0
+                val initialValue = getDoubleOrNull("initialValue") ?: 0.0
                 val plannedAt = getTimestamp("plannedAt")?.toDate()?.time ?: createdAt
                 val endAt = getTimestamp("endAt")?.toDate()?.time ?: createdAt
                 val status = getString("status")?.let { name ->
@@ -269,7 +294,7 @@ val DocumentSnapshot.toTransaction: Transaction?
             val fulfillmentType = getString("fulfillmentType")?.let { name ->
                 transactionTypeMap[name]
             } ?: TransactionType.EARNINGS
-            val value = getDouble("value") ?: 0.0
+            val value = getDoubleOrNull("value") ?: 0.0
             val status = getString("status")?.let { name ->
                 planStatusMap[name]
             } ?: PlanStatus.NOT_YET

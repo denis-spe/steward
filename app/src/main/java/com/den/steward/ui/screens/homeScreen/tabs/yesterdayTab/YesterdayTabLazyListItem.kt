@@ -62,7 +62,7 @@ fun YesterdayTabLazyListItem(
     val uiData = remember(transaction) {
         object {
             val amount = transaction.getFormattedAmountOrValue
-            val paymentMethod = transaction.getPaymentMethodOrNull
+            val accountType = transaction.getAccountType
             val affectAmount = transaction.getAffectedAmount?.label
             val parent = transaction.getParentTransaction
             val typeColorRes = transaction.type.color
@@ -256,18 +256,18 @@ fun YesterdayTabLazyListItem(
                                     color = typeColor
                                 )
 
-                                if (uiData.paymentMethod != null) {
+                                if (uiData.accountType != null) {
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                                     ) {
                                         Image(
-                                            painter = painterResource(id = uiData.paymentMethod.icon),
+                                            painter = painterResource(id = uiData.accountType.icon),
                                             contentDescription = null,
                                             modifier = Modifier.size(14.dp),
                                         )
                                         Text(
-                                            text = uiData.paymentMethod.label,
+                                            text = uiData.accountType.accountName,
                                             style = MaterialTheme.typography.labelSmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )

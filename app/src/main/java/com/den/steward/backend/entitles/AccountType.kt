@@ -6,12 +6,16 @@ import androidx.compose.runtime.Stable
 import androidx.compose.ui.graphics.Color
 import com.den.steward.R
 
+
 @Stable
 data class AccountType(
     val id: String = "",
     val accountName: String = "",
     val accountIconName: String = "",
-    var amount: Double = 0.0
+    val accountType: AccountTypes = AccountTypes.CURRENT,
+    var amount: Double = 0.0,
+    val addAmount: Double = 0.0,
+    val subtractAmount: Double = 0.0
 ) {
     companion object {
         val icons = mapOf(
@@ -38,12 +42,16 @@ data class AccountType(
         )
     }
 
-    val toMap: Map<String, String>
+    val toMap: Map<String, Any>
         get() {
             return mapOf(
                 "id" to id,
                 "accountName" to accountName,
-                "accountIconName" to accountIconName
+                "accountIconName" to accountIconName,
+                "accountType" to accountType.name,
+                "amount" to amount,
+                "addAmount" to addAmount,
+                "subtractAmount" to subtractAmount
             )
         }
 

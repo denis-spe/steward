@@ -2,6 +2,7 @@
 package com.den.steward.backend.useCase
 
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.backend.entitles.AccountTypes
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.services.service.Account
@@ -84,8 +85,17 @@ class DataFetchUseCase @Inject constructor(
 
                         val updatedAccounts = allAccounts.map { account ->
                             val key = account.accountName.trim().lowercase()
-                            val flow = transactionsByAccount[key].orEmpty().calculateFlow
-                            account.copy(amount = flow)
+                            val flow = if (account.accountType == AccountTypes.SAVINGS) {
+                                transactionsByAccount[key].orEmpty()
+                                    .filter { it.type == TransactionType.SAVINGS }
+                                    .sumOf { it.getAmountOrValue ?: 0.0 }
+                            } else {
+                                transactionsByAccount[key].orEmpty().calculateFlow
+                            }
+                            val amount = (account.amount + flow + account.addAmount) -
+                                    account.subtractAmount
+
+                            account.copy(amount = amount)
                         }
 
                         DataState.Success(updatedAccounts)

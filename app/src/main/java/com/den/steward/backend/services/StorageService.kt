@@ -7,6 +7,7 @@ import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.services.service.Storage
+import com.den.steward.helper.getDoubleOrNull
 import com.den.steward.helper.nextCycle
 import com.den.steward.helper.toAccountType
 import com.den.steward.helper.toMap
@@ -291,7 +292,7 @@ class StorageService @Inject constructor(
             val achievedValue = if (transaction.attain.isNotEmpty()) {
                 transaction.attain.sumOf { it.value }
             } else {
-                attainSnapshot.documents.sumOf { it.getDouble("value") ?: 0.0 }
+                attainSnapshot.documents.sumOf { it.getDoubleOrNull("value") ?: 0.0 }
             }
             val status = if (achievedValue >= transaction.value) {
                 GoalStatus.COMPLETED

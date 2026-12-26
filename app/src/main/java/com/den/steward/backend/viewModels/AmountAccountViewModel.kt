@@ -60,6 +60,10 @@ class AmountAccountViewModel @Inject constructor(
     }
 
     fun addAmountAccount(accountType: AccountType) {
+        if (accountType.accountName.isBlank() ||
+            accountType.accountIconName.isBlank()
+        ) return
+
         viewModelScope.launch {
             addDataUseCase.addAccountType(accountType)
         }

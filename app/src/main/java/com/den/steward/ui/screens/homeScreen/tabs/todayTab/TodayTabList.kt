@@ -27,7 +27,6 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,11 +42,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.den.steward.R
-import com.den.steward.backend.entitles.PaymentMethod
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.states.DataNotifier
 import com.den.steward.backend.states.DataState
-import com.den.steward.backend.states.DataUpdateState
 import com.den.steward.backend.states.Filter
 import com.den.steward.backend.states.Filter.Companion.icon
 import com.den.steward.backend.states.OrderBy
@@ -56,17 +53,8 @@ import com.den.steward.backend.states.todayTabState.TodayTabDataState
 import com.den.steward.backend.viewModels.TodayViewModel
 import com.den.steward.helper.formatToAmount
 import com.den.steward.ui.componentExtenison.shimmerEffect
-import com.den.steward.ui.components.DataDeletionDialog
-import com.den.steward.ui.components.SelectedIcon
 import com.den.steward.ui.components.TransactionViewDeleteUpdateActivity
-import com.den.steward.ui.components.TransactionViewDialog
-import com.den.steward.ui.components.fields.TransactionFieldState
-import com.den.steward.ui.dataUpdate.UpdateTransactionBottomDrawerSheet
 import com.den.steward.ui.theme.ExtendedTheme
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
 
 private val icon_size = 80.dp
 
@@ -398,7 +386,7 @@ fun TodayTabLazyList(
                 key = "Space up"
             ) {
                 Spacer(
-                    modifier = Modifier.height(55.dp)
+                    modifier = Modifier.height(110.dp)
                 )
             }
         } else {

@@ -43,8 +43,9 @@ fun HomeTopBar(
             )
         },
         colors = TopAppBarDefaults.topAppBarColors().copy(
-            containerColor = MaterialTheme.colorScheme.background.copy(0.3f)
+            containerColor = Color.Transparent,
         ),
+        modifier = Modifier.background(Color.Unspecified),
         navigationIcon = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -59,7 +60,8 @@ fun HomeTopBar(
                                 ?.takeIf { it.isNotBlank() }
                                 ?.split("\\s+".toRegex())
                                 ?.mapNotNull { word ->
-                                    word.firstOrNull { char -> char.isLetter() }?.uppercaseChar()
+                                    word.firstOrNull { char -> char.isLetter() }
+                                        ?.uppercaseChar()
                                 }
                                 ?.take(2)
                                 ?.joinToString("")

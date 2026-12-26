@@ -12,6 +12,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -69,111 +70,119 @@ fun MainFloatingActionButton(
             ) + fadeOut()
         ) {
             Column(
+                modifier = Modifier.padding(end = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.End
             ) {
-                // Exchange FAB with Label
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = MaterialTheme.shapes.small,
-                        onClick = {
-                            dataAdditionViewModel.updateShowRampingBottomSheet(true)
-                        }
-                    ) {
-                        Text(
-                            text = "Amount Accounts",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.tertiary
-                        )
-                    }
-                    AddAccountFloatingActionButton(
-                        backStack = backStack
-                    )
-                }
-
                 // Transaction FAB with Label
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    onClick = {
+                        dataAdditionViewModel.updateShowTransactionTypeBottomSheet(true)
+                    }
                 ) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = MaterialTheme.shapes.small,
-                        onClick = {
-                            dataAdditionViewModel.updateShowTransactionTypeBottomSheet(true)
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Add Transaction",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            text = "Transaction",
+                            Modifier
+                                .padding(vertical = 6.dp)
+                                .padding(start = 12.dp),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        AddTransactionFloatingActionButton(
+                            modifier = Modifier.size(subFabSize),
+                            elevation = FloatingActionButtonDefaults.elevation(2.dp),
+                            dataAdditionViewModel = dataAdditionViewModel
+                        )
                     }
-                    AddTransactionFloatingActionButton(
-                        modifier = Modifier.size(subFabSize),
-                        elevation = FloatingActionButtonDefaults.elevation(2.dp),
-                        dataAdditionViewModel = dataAdditionViewModel
-                    )
                 }
 
                 // Fulfillment FAB with Label
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    onClick = {
+                        dataAdditionViewModel.updateShowFulfillmentTransactionTypeBottomSheet(true)
+                    }
                 ) {
-                    Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                        shape = MaterialTheme.shapes.small,
-                        onClick = {
-                            dataAdditionViewModel.updateShowFulfillmentTransactionTypeBottomSheet(true)
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Text(
-                            text = "Add Fulfillment",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            text = "Fulfillment",
+                            modifier = Modifier
+                                .padding(vertical = 6.dp)
+                                .padding(start = 12.dp),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.secondary
                         )
+                        AddFulfillmentTransactionFloatingActionButton(
+                            modifier = Modifier.size(subFabSize),
+                            elevation = FloatingActionButtonDefaults.elevation(2.dp),
+                            dataAdditionViewModel = dataAdditionViewModel
+                        )
                     }
-                    AddFulfillmentTransactionFloatingActionButton(
-                        modifier = Modifier.size(subFabSize),
-                        elevation = FloatingActionButtonDefaults.elevation(2.dp),
-                        dataAdditionViewModel = dataAdditionViewModel
-                    )
                 }
             }
         }
 
-        FloatingActionButton(
-            onClick = {
-                dataAdditionViewModel.updateMainBottomSheetState(!isExpanded)
-            },
-            shape = CircleShape,
-            modifier = Modifier.size(size),
-            containerColor = MaterialTheme.colorScheme.primary.copy(0.9f).compositeOver(
-                MaterialTheme.colorScheme.background
-            ),
-            contentColor = MaterialTheme.colorScheme.onPrimary
+        Column(
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Icon(
-                imageVector = Icons.Default.Add,
-                contentDescription = if (isExpanded) "Close menu" else "Open menu",
-                modifier = Modifier
-                    .rotate(rotation)
-                    .size(28.dp)
-            )
+            AnimatedVisibility(
+                !isExpanded,
+                enter = slideInVertically(
+                    initialOffsetY = { it / 2 },
+                    animationSpec = spring(dampingRatio = Spring.DampingRatioLowBouncy)
+                ) + fadeIn(),
+                exit = slideOutVertically(
+                    targetOffsetY = { it / 2 }
+                ) + fadeOut()
+            ) {
+                Column(
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    AddAccountFloatingActionButton(
+                        backStack = backStack
+                    )
+
+                    Spacer(
+                        modifier = Modifier.size(10.dp)
+                    )
+                }
+            }
+
+            FloatingActionButton(
+                onClick = {
+                    dataAdditionViewModel.updateMainBottomSheetState(!isExpanded)
+                },
+                shape = CircleShape,
+                modifier = Modifier.size(size),
+                containerColor = MaterialTheme.colorScheme.primary.copy(0.9f).compositeOver(
+                    MaterialTheme.colorScheme.background
+                ),
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = if (isExpanded) "Close menu" else "Open menu",
+                    modifier = Modifier
+                        .rotate(rotation)
+                        .size(28.dp)
+                )
+            }
         }
     }
 }
