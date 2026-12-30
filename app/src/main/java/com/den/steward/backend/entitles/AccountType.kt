@@ -14,8 +14,6 @@ data class AccountType(
     val accountIconName: String = "",
     val accountType: AccountTypes = AccountTypes.CURRENT,
     var amount: Double = 0.0,
-    val addAmount: Double = 0.0,
-    val subtractAmount: Double = 0.0
 ) {
     companion object {
         val icons = mapOf(
@@ -50,8 +48,16 @@ data class AccountType(
                 "accountIconName" to accountIconName,
                 "accountType" to accountType.name,
                 "amount" to amount,
-                "addAmount" to addAmount,
-                "subtractAmount" to subtractAmount
+            )
+        }
+
+    val toUpdateMap: Map<String, Any>
+        get() {
+            return mapOf(
+                "id" to id,
+                "accountName" to accountName,
+                "accountIconName" to accountIconName,
+                "accountType" to accountType.name,
             )
         }
 

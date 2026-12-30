@@ -1,6 +1,7 @@
 package com.den.steward.backend.services.service
 
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.backend.entitles.AmountExchange
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.google.firebase.firestore.FirebaseFirestore
@@ -68,4 +69,7 @@ interface Storage {
         accountTypeId: String,
         newAccountType: AccountType
     ): Result<Unit>
+
+    suspend fun addAmountExchange(userId: String, amountExchange: AmountExchange): Result<String>
+    fun fetchAllAmountExchange(userId: String): Flow<Result<List<AmountExchange>>>
 }

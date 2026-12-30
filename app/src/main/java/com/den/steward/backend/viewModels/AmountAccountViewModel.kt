@@ -3,7 +3,9 @@ package com.den.steward.backend.viewModels
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.backend.entitles.AmountExchange
 import com.den.steward.backend.states.AccountUiState
+import com.den.steward.backend.states.DataNotifier
 import com.den.steward.backend.states.DataState
 import com.den.steward.backend.useCase.AddDataUseCase
 import com.den.steward.backend.useCase.DataDeletionUseCase
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -93,4 +96,55 @@ class AmountAccountViewModel @Inject constructor(
     }
 
 
+    fun exchangeAmount(
+        exchangeValue: Double,
+        fromAccount: AccountType,
+        toAccount: AccountType
+    ): Boolean {
+        val message = when {
+            exchangeValue <= 0.0 -> {
+                "Exchange amount must be greater than 0"
+            }
+
+            fromAccount.id == toAccount.id -> {
+                "Cannot exchange to the same account"
+            }
+
+            fromAccount.amount < exchangeValue -> {
+                "Insufficient funds"
+            }
+
+            else -> null
+        }
+
+        if (message == null) {
+            viewModelScope.launch {
+                addDataUseCase.addAmountExchange(
+                    AmountExchange(
+                        fromAccount = fromAccount,
+                        toAccount = toAccount,
+                        amount = exchangeValue
+                    )
+                )
+                updateShowExchangeAmountBottomSheet(false)
+            }
+            _accountUiState.update {
+                it.copy(
+                    notifier = DataNotifier(
+                        text = "Successfully exchanged",
+                    )
+                )
+            }
+            return true
+        } else {
+            _accountUiState.update {
+                it.copy(
+                    notifier = DataNotifier(
+                        text = message,
+                    )
+                )
+            }
+            return false
+        }
+    }
 }

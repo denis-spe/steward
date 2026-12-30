@@ -29,7 +29,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import com.den.steward.helper.formatToAmount
+import com.den.steward.helper.getCurrencySymbol
 import com.den.steward.helper.setTextAndPlaceCursorAtEnd
 import com.den.steward.ui.components.CustomAmountKeyBoard
 import com.den.steward.ui.components.fields.AMOUNT_FONT_SIZE
@@ -40,10 +40,12 @@ import com.den.steward.ui.components.fields.CustomOutputTransformation
 fun AmountFieldDialog(
     visible: Boolean,
     state: TextFieldState = rememberTextFieldState(),
+    placeholder: String = "0.0",
     onDismiss: () -> Unit
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
+    val symbol = getCurrencySymbol()
 
     if (!visible) return
     Dialog(
@@ -69,11 +71,18 @@ fun AmountFieldDialog(
                                     keyboardController?.hide()
                                 }
                             },
+                        leadingIcon = {
+                            Text(
+                                symbol,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = AMOUNT_FONT_SIZE
+                            )
+                        },
                         state = state,
                         lineLimits = TextFieldLineLimits.SingleLine,
                         placeholder = {
                             Text(
-                                text = "0.0".toDouble().formatToAmount(),
+                                text = placeholder,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = AMOUNT_FONT_SIZE
                             )

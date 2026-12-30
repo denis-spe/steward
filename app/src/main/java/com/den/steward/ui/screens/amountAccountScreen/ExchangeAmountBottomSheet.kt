@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Card
@@ -30,7 +31,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.helper.formatResult
 import com.den.steward.ui.screens.amountAccountScreen.components.AccountDialog
+import com.den.steward.ui.screens.amountAccountScreen.components.AmountFieldButton
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -43,13 +46,18 @@ fun ExchangeAmountBottomSheet(
     sheetState: SheetState,
     accountType: ImmutableList<AccountType>,
     onDismiss: () -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: (
+        exchangeValue: Double,
+        fromAccount: AccountType,
+        toAccount: AccountType
+    ) -> Boolean
 ) {
     if (!visible || accountType.size < 2) return
-    val fromAccount = remember { mutableStateOf(accountType[0]) }
-    val toAccount = remember { mutableStateOf(accountType[1]) }
+    val fromAccount = remember(accountType) { mutableStateOf(accountType[0]) }
+    val toAccount = remember(accountType) { mutableStateOf(accountType[1]) }
     val onFromAccountClickState = remember { mutableStateOf(false) }
     val onToAccountClickState = remember { mutableStateOf(false) }
+    val amountState = rememberTextFieldState()
 
 
     ModalBottomSheet(
@@ -116,6 +124,14 @@ fun ExchangeAmountBottomSheet(
                         .padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+
+                    AmountFieldButton(
+                        initialText = "Amount To Exchange",
+                        text = "Amount",
+                        textState = amountState,
+                        placeholder = fromAccount.value.amount.formatResult
+                    )
+
                     ExchangeButton(
                         fromAccount = fromAccount.value,
                         toAccountType = toAccount.value,
@@ -126,12 +142,26 @@ fun ExchangeAmountBottomSheet(
                             onToAccountClickState.value = true
                         }
                     )
+
                 }
             }
 
             Card(
                 onClick = {
-                    onSubmit()
+                    val exchangeValue = amountState.text.toString().toDoubleOrNull() ?: 0.0
+
+                    val isSubmitted = onSubmit(
+                        exchangeValue,
+                        fromAccount.value,
+                        toAccount.value
+                    )
+
+                    if (isSubmitted) {
+                        scope.launch {
+                            sheetState.hide()
+                            onDismiss()
+                        }
+                    }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -169,9 +199,7 @@ fun ExchangeAmountBottomSheet(
         selectedAccountType = fromAccount.value,
         accountTypes = accountType,
         onConfirm = {
-            if (it.accountName != toAccount.value.accountName) {
-                fromAccount.value = it
-            }
+            fromAccount.value = it
         }
     )
 
@@ -184,9 +212,7 @@ fun ExchangeAmountBottomSheet(
         selectedAccountType = toAccount.value,
         accountTypes = accountType,
         onConfirm = {
-            if (it.accountName != fromAccount.value.accountName) {
-                toAccount.value = it
-            }
+            toAccount.value = it
         }
     )
 }

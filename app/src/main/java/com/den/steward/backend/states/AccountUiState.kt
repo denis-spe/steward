@@ -10,4 +10,5 @@ data class AccountUiState(
     val showExchangeAmountBottomSheet: Boolean = false,
     val selectedAccountTypeToDelete: AccountType? = null,
     val selectedAccountTypeToUpdate: AccountType? = null,
+    val notifier: DataNotifier? = null
 )

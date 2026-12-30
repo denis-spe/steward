@@ -51,6 +51,7 @@ fun AmountAccountScreen(
     val scope = rememberCoroutineScope()
 
     Scaffold(
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
                 modifier = Modifier.padding(5.dp),
@@ -130,8 +131,7 @@ fun AmountAccountScreen(
                         sheetState = sheetState,
                         accountType = data.toImmutableList(),
                         onDismiss = { viewModel.updateShowExchangeAmountBottomSheet(false) },
-                        onSubmit = {
-                        }
+                        onSubmit = viewModel::exchangeAmount
                     )
                 }
 

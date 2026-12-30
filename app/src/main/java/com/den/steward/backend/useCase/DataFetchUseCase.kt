@@ -3,6 +3,7 @@ package com.den.steward.backend.useCase
 
 import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.AccountTypes
+import com.den.steward.backend.entitles.AmountExchange
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
 import com.den.steward.backend.services.service.Account
@@ -18,6 +19,11 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
+private data class AccountTypeData(
+    val accountTypes: List<AccountType>,
+    val transactions: DataState<List<Transaction>>,
+    val amountExchange: List<AmountExchange>
+)
 
 class DataFetchUseCase @Inject constructor(
     accountService: Account,
@@ -61,17 +67,24 @@ class DataFetchUseCase @Inject constructor(
         }.flowOn(Dispatchers.IO)
 
     val fetchAllAccountTypes: Flow<DataState<List<AccountType>>> =
-        storageService.fetchAllAccountTypes(userId)
-            .combine(fetchAllTransactions) { accountTypesResult, transactionsState ->
-                Pair(accountTypesResult, transactionsState)
-            }
+        combine(
+            storageService.fetchAllAccountTypes(userId),
+            storageService.fetchAllAmountExchange(userId),
+            fetchAllTransactions
+        ) { accountTypesResult, amountExchangeResult, transactionsState ->
+            AccountTypeData(
+                accountTypesResult.getOrNull().orEmpty(),
+                transactionsState,
+                amountExchangeResult.getOrNull().orEmpty()
+            )
+        }
             .distinctUntilChanged()
-            .map { (accountTypesResult, transactionsState) ->
+            .map { (accountTypesResult, transactionsState, amountExchange) ->
                 when (transactionsState) {
                     is DataState.Error -> DataState.Error(transactionsState.message)
                     is DataState.Loading -> DataState.Loading
                     is DataState.Success -> {
-                        val dbAccounts = accountTypesResult.getOrNull().orEmpty()
+                        val dbAccounts = accountTypesResult
                         val transactions = transactionsState.data
                         val txAccountTypes = transactions.mapNotNull { it.getAccountType }
                             .filter { it.accountName.isNotBlank() }
@@ -83,6 +96,13 @@ class DataFetchUseCase @Inject constructor(
                             it.getAccountType?.accountName?.trim()?.lowercase()
                         }
 
+                        val fromExchangesByAccount = amountExchange.groupBy {
+                            it.fromAccount.accountName.trim().lowercase()
+                        }
+                        val toExchangesByAccount = amountExchange.groupBy {
+                            it.toAccount.accountName.trim().lowercase()
+                        }
+
                         val updatedAccounts = allAccounts.map { account ->
                             val key = account.accountName.trim().lowercase()
                             val flow = if (account.accountType == AccountTypes.SAVINGS) {
@@ -92,10 +112,17 @@ class DataFetchUseCase @Inject constructor(
                             } else {
                                 transactionsByAccount[key].orEmpty().calculateFlow
                             }
-                            val amount = (account.amount + flow + account.addAmount) -
-                                    account.subtractAmount
 
-                            account.copy(amount = amount)
+                            val addedFromExchange =
+                                toExchangesByAccount[key].orEmpty().sumOf { it.amount }
+                            val subtractedFromExchange =
+                                fromExchangesByAccount[key].orEmpty().sumOf { it.amount }
+                            val totalAmount =
+                                (account.amount + flow + addedFromExchange) - subtractedFromExchange
+
+                            account.copy(
+                                amount = totalAmount,
+                            )
                         }
 
                         DataState.Success(updatedAccounts)

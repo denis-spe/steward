@@ -2,6 +2,7 @@ package com.den.steward.backend.services
 
 import android.util.Log
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.backend.entitles.AmountExchange
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
@@ -10,10 +11,12 @@ import com.den.steward.backend.services.service.Storage
 import com.den.steward.helper.getDoubleOrNull
 import com.den.steward.helper.nextCycle
 import com.den.steward.helper.toAccountType
+import com.den.steward.helper.toAmountExchange
 import com.den.steward.helper.toMap
 import com.den.steward.helper.toTransaction
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.WriteBatch
 import kotlinx.coroutines.CancellationException
@@ -44,10 +47,51 @@ class StorageService @Inject constructor(
         private const val PLAN_COLLECTION = "Plans"
         private const val ACCOUNT_COLLECTION = "Accounts"
         private const val TAG = "StorageService"
+        private const val AMOUNT_EXCHANGE = "AmountExchange"
         private const val SERVER_ACK_TIMEOUT_MS = 10_000L
     }
 
     private val docRef = firestore.collection(USER_COLLECTION)
+
+    /**
+     * Add a new amount exchange for a user
+     */
+    override suspend fun addAmountExchange(
+        userId: String,
+        amountExchange: AmountExchange
+    ): Result<String> {
+        if (userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID is empty"))
+        }
+
+        return try {
+            val amountExchangeRef = docRef.document(userId)
+                .collection(AMOUNT_EXCHANGE)
+                .document()
+
+            val accountData = amountExchange.toMap.toMutableMap()
+            accountData["id"] = amountExchangeRef.id
+
+            val acknowledged = withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS.milliseconds) {
+                amountExchangeRef.set(accountData).await()
+                true
+            } ?: false
+
+            if (!acknowledged) {
+                Log.d(
+                    TAG,
+                    "addTransaction applied locally; background server sync pending: ${amountExchangeRef.id}"
+                )
+            }
+
+            Result.success(amountExchangeRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to add transaction for user=$userId", e)
+            Result.failure(e)
+        }
+    }
 
     /**
      * Add a new account type for a user
@@ -376,20 +420,24 @@ class StorageService @Inject constructor(
         accountTypeId: String,
         newAccountType: AccountType
     ): Result<Unit> {
-        if (userId.isBlank() || accountTypeId.isBlank()) {
-            return Result.failure(IllegalArgumentException("User ID and accountType ID are required"))
+        if (userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("User ID is required"))
         }
+        val targetId = accountTypeId.ifBlank {
+            docRef.document(userId).collection(ACCOUNT_COLLECTION).document().id
+        }
+        val updatedAccount = newAccountType.copy(id = targetId)
         return try {
             val accountTypeRef = docRef.document(userId)
                 .collection(ACCOUNT_COLLECTION)
-                .document(accountTypeId)
+                .document(targetId)
 
-            accountTypeRef.update(newAccountType.toMap).await()
+            accountTypeRef.set(updatedAccount.toMap, SetOptions.merge()).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to update accountType=$accountTypeId", e)
+            Log.e(TAG, "Failed to update accountType=$targetId", e)
             Result.failure(e)
         }
     }
@@ -920,6 +968,37 @@ class StorageService @Inject constructor(
 
                 val items = snapshot?.documents
                     ?.mapNotNull { it.toAccountType }
+                    ?: emptyList()
+                trySend(Result.success(items))
+            }
+            awaitClose { listener.remove() }
+        }
+    }
+
+    /**
+     * Fetch all amount exchanges for a user
+     */
+    override fun fetchAllAmountExchange(userId: String): Flow<Result<List<AmountExchange>>> {
+        if (userId.isBlank()) {
+            return kotlinx.coroutines.flow.flowOf(Result.success(emptyList()))
+        }
+        val collection = docRef.document(userId)
+            .collection(AMOUNT_EXCHANGE)
+
+        return callbackFlow {
+            val listener = collection.addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.e(
+                        TAG,
+                        "AmountExchange listener failed",
+                        error
+                    )
+                    trySend(Result.failure(error))
+                    return@addSnapshotListener
+                }
+
+                val items = snapshot?.documents
+                    ?.mapNotNull { it.toAmountExchange }
                     ?: emptyList()
                 trySend(Result.success(items))
             }

@@ -6,6 +6,7 @@ import com.den.steward.R
 import com.den.steward.backend.entitles.Account
 import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.AccountTypes
+import com.den.steward.backend.entitles.AmountExchange
 import com.den.steward.backend.entitles.GoalStatus
 import com.den.steward.backend.entitles.GoalType
 import com.den.steward.backend.entitles.LiabilitiesStatus
@@ -73,16 +74,77 @@ val DocumentSnapshot.toAccountType: AccountType
         } else {
             getString("accountId") ?: ""
         }
+
+        val rawAccountName = getString("accountName")
+            ?.takeIf { it.isNotBlank() }
+            ?: getString("paymentMethod")
+            ?: getString("account")
+            ?: ""
+
+        val normalizedAccount = Account.fromName(rawAccountName)
+        val finalAccountName =
+            if (getString("accountName").isNullOrBlank() && rawAccountName.isNotBlank()) {
+                normalizedAccount.name
+            } else {
+                rawAccountName
+            }
+
+        val iconName = getString("accountIconName")
+            ?.takeIf { it.isNotBlank() }
+            ?: AccountType.icons.keys.firstOrNull { it.equals(finalAccountName, ignoreCase = true) }
+            ?: when (normalizedAccount) {
+                Account.CARD -> "Credit card"
+                Account.CASH -> "Cash"
+                else -> "Cash"
+            }
+
         return AccountType(
             id = accountId,
-            accountName = getString("accountName") ?: "",
-            accountIconName = getString("accountIconName") ?: "",
+            accountName = finalAccountName,
+            accountIconName = iconName,
             accountType = getString("accountType")?.let { name ->
                 runCatching { AccountTypes.valueOf(name) }.getOrNull()
             } ?: AccountTypes.CURRENT,
             amount = getDoubleOrNull("amount") ?: 0.0,
-            addAmount = getDoubleOrNull("addAmount") ?: 0.0,
-            subtractAmount = getDoubleOrNull("subtractAmount") ?: 0.0
+        )
+    }
+
+@Suppress("UNCHECKED_CAST")
+fun Map<String, Any>?.toAccountTypeFromMap(): AccountType {
+    if (this == null) return AccountType()
+    val id = get("id") as? String ?: ""
+    val name = get("accountName") as? String ?: ""
+    val icon = get("accountIconName") as? String ?: ""
+    val typeStr = get("accountType") as? String
+    val type = typeStr?.let { runCatching { AccountTypes.valueOf(it) }.getOrNull() }
+        ?: AccountTypes.CURRENT
+    val amount = (get("amount") as? Number)?.toDouble() ?: 0.0
+
+    return AccountType(
+        id = id,
+        accountName = name,
+        accountIconName = icon,
+        accountType = type,
+        amount = amount,
+    )
+}
+
+val DocumentSnapshot.toAmountExchange: AmountExchange
+    get() {
+        val id = this.id
+        val amount = getDoubleOrNull("amount") ?: 0.0
+
+        @Suppress("UNCHECKED_CAST")
+        val fromMap = get("fromAccount") as? Map<String, Any>
+
+        @Suppress("UNCHECKED_CAST")
+        val toMap = get("toAccount") as? Map<String, Any>
+
+        return AmountExchange(
+            id = id,
+            amount = amount,
+            fromAccount = fromMap.toAccountTypeFromMap(),
+            toAccount = toMap.toAccountTypeFromMap()
         )
     }
 

@@ -2,6 +2,7 @@ package com.den.steward.backend.useCase
 
 import android.util.Log
 import com.den.steward.backend.entitles.AccountType
+import com.den.steward.backend.entitles.AmountExchange
 import com.den.steward.backend.entitles.Recurrence
 import com.den.steward.backend.entitles.Transaction
 import com.den.steward.backend.entitles.TransactionType
@@ -24,6 +25,10 @@ class AddDataUseCase @Inject constructor(
 
     suspend fun addAccountType(accountType: AccountType): Result<String> {
         return storageService.addAccountType(userId, accountType)
+    }
+
+    suspend fun addAmountExchange(amountExchange: AmountExchange): Result<String> {
+        return storageService.addAmountExchange(userId, amountExchange)
     }
 
     suspend fun addFulfillment(transactionId: String, fulfillment: Transaction) {

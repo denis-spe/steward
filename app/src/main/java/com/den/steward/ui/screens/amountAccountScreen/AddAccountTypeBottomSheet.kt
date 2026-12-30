@@ -35,10 +35,9 @@ import androidx.compose.ui.unit.dp
 import com.den.steward.R
 import com.den.steward.backend.entitles.AccountType
 import com.den.steward.backend.entitles.AccountTypes
-import com.den.steward.helper.formatToAmount
 import com.den.steward.helper.title
 import com.den.steward.ui.screens.amountAccountScreen.components.AccountTypeIconDialog
-import com.den.steward.ui.screens.amountAccountScreen.components.AmountFieldDialog
+import com.den.steward.ui.screens.amountAccountScreen.components.AmountFieldButton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -186,48 +185,11 @@ fun AddAccountTypeBottomSheet(
                         }
                     }
 
-                    Card(
-                        onClick = {
-                            showAmountDialog.value = true
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        elevation = CardDefaults.cardElevation(2.dp),
-                        colors = CardDefaults.cardColors().copy(
-                            containerColor = MaterialTheme.colorScheme.background
-                        )
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            if (initialAmount.text.isEmpty() || showAmountDialog.value) {
-                                Text(
-                                    "Initial Amount",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            } else {
-                                Text(
-                                    "Your Initial Amount",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
-
-                                Text(
-                                    initialAmount.text
-                                        .toString()
-                                        .toDouble()
-                                        .formatToAmount(),
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
-                            }
-                        }
-                    }
+                    AmountFieldButton(
+                        initialText = "Initial Amount",
+                        text = "Your Initial Amount",
+                        textState = initialAmount
+                    )
 
                     Card(
                         onClick = {
@@ -324,11 +286,5 @@ fun AddAccountTypeBottomSheet(
             selectedAccountName.value = it.accountName
             onShowAccountIconDialog.value = false
         }
-    )
-
-    AmountFieldDialog(
-        visible = showAmountDialog.value,
-        state = initialAmount,
-        onDismiss = { showAmountDialog.value = false }
     )
 }
